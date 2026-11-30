@@ -1,6 +1,6 @@
 {
   "name": "@cumulus/pdr-status-check",
-  "version": "21.3.5",
+  "version": "21.3.6",
   "description": "Checks execution status of granules in a PDR",
   "main": "index.js",
   "directories": {
@@ -10,7 +10,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=22.21.1"
+    "node": "^22.23.4"
   },
   "scripts": {
     "build": "rm -rf dist && mkdir dist && cp -R schemas dist/ && ../../node_modules/.bin/webpack",
@@ -35,9 +35,9 @@
     "failFast": true
   },
   "dependencies": {
-    "@cumulus/aws-client": "21.3.5",
-    "@cumulus/common": "21.3.5",
+    "@cumulus/aws-client": "21.3.6",
+    "@cumulus/common": "21.3.6",
     "@cumulus/cumulus-message-adapter-js": "2.4.0",
-    "@cumulus/errors": "21.3.5"
+    "@cumulus/errors": "21.3.6"
   }
 }

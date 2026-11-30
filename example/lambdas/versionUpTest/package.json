@@ -1,11 +1,11 @@
 {
   "name": "@cumulus/test-version-up",
-  "version": "21.3.5",
+  "version": "21.3.6",
   "description": "Version Up Test Lambda",
   "main": "index.js",
   "private": true,
   "engines": {
-    "node": ">=22.21.1"
+    "node": "^22.23.4"
   },
   "scripts": {
     "test": "true",

@@ -1,6 +1,6 @@
 {
   "name": "@cumulus/lzards-backup",
-  "version": "21.3.5",
+  "version": "21.3.6",
   "description": "Run LZARDS backup",
   "author": "Cumulus Authors",
   "license": "Apache-2.0",
@@ -12,7 +12,7 @@
     "directory": "tasks/lzards-backup"
   },
   "engines": {
-    "node": ">=22.21.1"
+    "node": "^22.23.4"
   },
   "main": "dist/index.js",
   "directories": {
@@ -46,20 +46,20 @@
     "failFast": true
   },
   "dependencies": {
-    "@cumulus/api-client": "21.3.5",
-    "@cumulus/aws-client": "21.3.5",
-    "@cumulus/common": "21.3.5",
+    "@cumulus/api-client": "21.3.6",
+    "@cumulus/aws-client": "21.3.6",
+    "@cumulus/common": "21.3.6",
     "@cumulus/cumulus-message-adapter-js": "2.4.0",
-    "@cumulus/db": "21.3.5",
-    "@cumulus/distribution-utils": "21.3.5",
-    "@cumulus/launchpad-auth": "21.3.5",
-    "@cumulus/logger": "21.3.5",
-    "@cumulus/lzards-api-client": "21.3.5",
-    "@cumulus/message": "21.3.5",
+    "@cumulus/db": "21.3.6",
+    "@cumulus/distribution-utils": "21.3.6",
+    "@cumulus/launchpad-auth": "21.3.6",
+    "@cumulus/logger": "21.3.6",
+    "@cumulus/lzards-api-client": "21.3.6",
+    "@cumulus/message": "21.3.6",
     "got": "^11.8.5"
   },
   "devDependencies": {
-    "@cumulus/schemas": "21.3.5",
-    "@cumulus/types": "21.3.5"
+    "@cumulus/schemas": "21.3.6",
+    "@cumulus/types": "21.3.6"
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "@cumulus/generate_ingest",
   "private": true,
-  "version": "21.3.5",
+  "version": "21.3.6",
   "description": "Script to generate test data for scaled ingest",
   "keywords": [
     "GIBS",
@@ -10,7 +10,7 @@
   ],
   "types": "./index.d.ts",
   "engines": {
-    "node": ">=22.21.1"
+    "node": "^22.23.4"
   },
   "publishConfig": {
     "access": "private"
@@ -22,8 +22,8 @@
     "directory": "packages/types"
   },
   "dependencies": {
-    "@cumulus/aws-client": "21.3.5",
-    "@cumulus/common": "21.3.5"
+    "@cumulus/aws-client": "21.3.6",
+    "@cumulus/common": "21.3.6"
   },
   "author": "Cumulus Authors",
   "license": "Apache-2.0"

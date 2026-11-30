@@ -1,10 +1,10 @@
 {
   "name": "@cumulus/tea-map-cache",
-  "version": "21.3.5",
+  "version": "21.3.6",
   "description": "Tea Bucket Map Cache Writer",
   "main": "index.js",
   "engines": {
-    "node": ">=22.21.1"
+    "node": "^22.23.4"
   },
   "scripts": {
     "clean": "git clean -d -x -e node_modules -f",
@@ -30,8 +30,8 @@
   "author": "Cumulus Authors",
   "license": "Apache-2.0",
   "dependencies": {
-    "@cumulus/aws-client": "21.3.5",
-    "@cumulus/logger": "21.3.5",
+    "@cumulus/aws-client": "21.3.6",
+    "@cumulus/logger": "21.3.6",
     "got": "^11.8.5",
     "p-retry": "^4.2.0"
   },
