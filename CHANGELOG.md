@@ -10,15 +10,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- **CUMULUS-5839**
-  - Removed the unused backup and restore commands from `@cumulus/api/bin/cli.js`.
-
-### Fixed
-
 - **CUMULUS-5830**
   - Upgraded node references to patch the critical Node2Shell vulnerability in NodeJS.  Upgraded to a patched version
   - As a result of node vuln, updated the AsyncOperation container to new version 61, `cumuluss/async-operation:61`.
     Users should update their reference to `async-operation` with the new version.
+- **CUMULUS-5839**
+  - Removed the unused backup and restore commands from `@cumulus/api/bin/cli.js`.
 - Bumped `archiver` version and corresponding updates to `bin/zip.js` to address CVE-2026-13149.
 - **CUMULUS-5660**
   - Mitigated vulnerabilties discovered in bamboo-CI build
