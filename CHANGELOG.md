@@ -551,6 +551,31 @@ Please note that changes in `v22.4.4` may not yet be released in future versions
   - Updated `packages/test-data` .nc mock granule files to match the checksums defined in their
     signal validation files.
 
+# [v21.3.6] 2026-11-25
+
+Please note changes in 21.3.6 may not yet be released in future versions, as this is a backport and patch release on the 21.3.x series of releases. Updates that are included in the future will have a corresponding CHANGELOG entry in future releases.
+
+### Fixed
+
+- **CUMULUS-5830**
+  - Upgraded node references to patch the critical Node2Shell vulnerability in NodeJS.  Upgraded to a patched version
+  - As a result of node vuln, updated the AsyncOperation container to new version 61, `cumuluss/async-operation:61`.
+    Users should update their reference to `async-operation` with the new version.
+- **CUMULUS-5839**
+  - Removed the unused backup and restore commands from `@cumulus/api/bin/cli.js`.
+- Bumped `archiver` version and corresponding updates to `bin/zip.js` to address CVE-2026-13149.
+- **CUMULUS-5660**
+  - Mitigated vulnerabilties discovered in bamboo-CI build
+- **CUMULUS-5677**
+  - Update several Node and Python dependencies due to Snyk findings/sercurity vulnerabilities
+- **CUMULUS-5721**
+  - Update zod and adding typescript Node dependencies due to Snyk findings/sercurity vulnerabilities
+- **CUMULUS-5765**
+  - Update package vulnerabilities (follows-redirects, certifi)
+- **CUMULUS-5859**
+  - Fixes unit test failures resulting from upgrading ajv 6 to 8.
+  - strict: false matches how @cumulus/api configures ajv 8, and keeps ajv 6's behaviour of ignoring unknown keywords in task schemas.
+
 ## [v21.3.5] 2026-06-02
 
 Please note changes in 21.3.5 may not yet be released in future versions, as this is a backport and patch release on the 21.3.x series of releases. Updates that are included in the future will have a corresponding CHANGELOG entry in future releases..
@@ -10276,7 +10301,8 @@ Note: There was an issue publishing 1.12.0. Upgrade to 1.12.1.
 [v22.2.1]: https://github.com/nasa/cumulus/compare/v22.2.0...v22.2.1
 [v22.2.0]: https://github.com/nasa/cumulus/compare/v22.1.1...v22.2.0
 [v22.1.1]: https://github.com/nasa/cumulus/compare/v22.0.0...v22.1.1
-[v22.0.0]: https://github.com/nasa/cumulus/compare/v21.3.5...v22.0.0
+[v22.0.0]: https://github.com/nasa/cumulus/compare/v21.3.6...v22.0.0
+[v21.3.6]: https://github.com/nasa/cumulus/compare/v21.3.5...v21.3.6
 [v21.3.5]: https://github.com/nasa/cumulus/compare/v21.3.4...v21.3.5
 [v21.3.4]: https://github.com/nasa/cumulus/compare/v21.3.3...v21.3.4
 [v21.3.3]: https://github.com/nasa/cumulus/compare/v21.3.2...v21.3.3
