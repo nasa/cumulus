@@ -34,7 +34,7 @@ versioning string (e.g. `1.0.0`).
 
 To build a new Docker image:
 
-`docker build -t cumuluss/async-operation:<build-number> .`
+`docker buildx build --platform linux/amd64,linux/arm64 -t cumuluss/async-operation:<build-number> .`
 
 To push the new image to Dockerhub, you will need to log in to Docker using your credentials:
 
