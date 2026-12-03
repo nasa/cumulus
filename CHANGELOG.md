@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Changed
+### Added
 
 - **CUMULUS-5824**
   - Added `preferred_maintenance_window` and `copy_tags_to_snapshot` variables to the
