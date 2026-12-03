@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **CUMULUS-5994**
+  - Bumped the root `tar` npm override from `^7.5.8` to `^8.0.5` to resolve high-severity node-tar
+    advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
+    audit to fail. `tar` is only a transitive dev/build dependency (via `lerna`).
+
 ## [v22.5.1] 2026-11-23
 
 ### Added
