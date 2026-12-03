@@ -122,6 +122,8 @@ resource "aws_rds_cluster" "cumulus" {
   master_password                 = var.db_admin_password
   backup_retention_period         = var.backup_retention_period
   preferred_backup_window         = var.backup_window
+  preferred_maintenance_window    = var.preferred_maintenance_window
+  copy_tags_to_snapshot           = var.copy_tags_to_snapshot
   db_subnet_group_name            = aws_db_subnet_group.default.id
   apply_immediately               = var.apply_immediately
   storage_encrypted               = true
@@ -148,10 +150,11 @@ resource "aws_rds_cluster" "cumulus" {
 }
 
 resource "aws_rds_cluster_instance" "cumulus" {
-  cluster_identifier = aws_rds_cluster.cumulus.id
-  identifier         = "${aws_rds_cluster.cumulus.id}-instance-${count.index + 1}"
-  count              = var.cluster_instance_count
-  instance_class     = "db.serverless"
-  engine             = aws_rds_cluster.cumulus.engine
-  engine_version     = aws_rds_cluster.cumulus.engine_version
+  cluster_identifier           = aws_rds_cluster.cumulus.id
+  identifier                   = "${aws_rds_cluster.cumulus.id}-instance-${count.index + 1}"
+  count                        = var.cluster_instance_count
+  instance_class               = "db.serverless"
+  engine                       = aws_rds_cluster.cumulus.engine
+  engine_version               = aws_rds_cluster.cumulus.engine_version
+  preferred_maintenance_window = var.preferred_maintenance_window
 }

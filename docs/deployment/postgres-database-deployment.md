@@ -139,6 +139,8 @@ Fill in the appropriate values in `terraform.tfvars`. See the [rds-cluster-tf mo
 - `min_capacity` -- the minimum ACUs the cluster will scale to
 - `provision_user_database` -- Optional flag to allow module to provision a user database in addition to creating the cluster.   Described in the [next section](#provision-user-and-user-database).
 - `cluster_instance_count` -- Number of RDS instances in the custer. Defaults to 1.
+- `preferred_maintenance_window` -- Optional weekly maintenance window (UTC) applied to the cluster and its instances, in the format `ddd:hh24:mi-ddd:hh24:mi` (e.g. `Wed:04:00-Wed:06:00`). Must be at least 30 minutes and must not overlap `backup_window` (defaults to `07:00-09:00`). Defaults to `null`, which leaves the window AWS assigned.
+- `copy_tags_to_snapshot` -- If `true`, copies all cluster tags to cluster snapshots. Defaults to `true`.
 
 #### Provision User and User Database
 

@@ -23,6 +23,18 @@ variable "backup_window" {
   default     = "07:00-09:00"
 }
 
+variable "preferred_maintenance_window" {
+  description = "Preferred weekly maintenance window (UTC) for the RDS cluster and its instances, in the format ddd:hh24:mi-ddd:hh24:mi (e.g. \"Wed:04:00-Wed:06:00\"). Must be at least 30 minutes and must not overlap backup_window. If null, AWS assigns/retains the window."
+  type        = string
+  default     = null
+}
+
+variable "copy_tags_to_snapshot" {
+  description = "If true, copy all RDS cluster tags to cluster snapshots"
+  type        = bool
+  default     = true
+}
+
 variable "deletion_protection" {
   description = "Flag to prevent terraform from making changes that delete the database in CI"
   type        = bool

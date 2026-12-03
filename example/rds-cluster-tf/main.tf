@@ -43,4 +43,6 @@ module "rds_cluster" {
   db_log_min_duration_ms          = var.db_log_min_duration_ms
   parameter_group_family_v13      = var.parameter_group_family_v13
   parameter_group_family_v17      = var.parameter_group_family_v17
+  preferred_maintenance_window    = var.preferred_maintenance_window
+  copy_tags_to_snapshot           = var.copy_tags_to_snapshot
 }
