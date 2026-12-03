@@ -56,10 +56,6 @@ const { moveGranule, getFilesExistingAtLocation } = require('../lib/granules');
 const { reingestGranule, applyWorkflow } = require('../lib/ingest');
 const { unpublishGranule } = require('../lib/granule-remove-from-cmr');
 const {
-  addOrcaRecoveryStatus,
-  getOrcaRecoveryStatusByGranuleIdAndCollection,
-} = require('../lib/orca');
-const {
   validateBulkGranulesRequest,
   getFunctionNameFromRequestContext,
 } = require('../lib/request');
@@ -108,14 +104,11 @@ function _createNewGranuleDateValue() {
  */
 async function list(req, res) {
   log.debug(`list query ${JSON.stringify(req.query)}`);
-  const { getRecoveryStatus, ...queryStringParameters } = req.query;
+  const queryStringParameters = req.query;
 
   const dbSearch = new GranuleSearch({ queryStringParameters });
   const result = await dbSearch.query();
 
-  if (getRecoveryStatus === 'true') {
-    return res.send(await addOrcaRecoveryStatus(result));
-  }
   return res.send(result);
 }
 
@@ -1077,7 +1070,6 @@ async function get(req, res) {
     collectionPgModel = new CollectionPgModel(),
     granulePgModel = new GranulePgModel(),
   } = req.testContext || {};
-  const { getRecoveryStatus } = req.query;
   const granuleId = req.params.granuleId;
   const collectionId = req.params.collectionId;
 
@@ -1114,10 +1106,7 @@ async function get(req, res) {
     knexOrTransaction: knex,
   });
 
-  const recoveryStatus =
-    getRecoveryStatus === 'true'
-      ? await getOrcaRecoveryStatusByGranuleIdAndCollection(granuleId, collectionId)
-      : undefined;
+  const recoveryStatus = undefined;
   return res.send({ ...result, recoveryStatus });
 }
 
@@ -1132,7 +1121,6 @@ async function get(req, res) {
  */
 async function getByGranuleId(req, res) {
   const { knex = await getKnexClient() } = req.testContext || {};
-  const { getRecoveryStatus } = req.query;
   const granuleId = req.params.granuleId;
 
   let granule;
@@ -1155,11 +1143,7 @@ async function getByGranuleId(req, res) {
     knexOrTransaction: knex,
   });
 
-  const recoveryStatus
-    = getRecoveryStatus === 'true'
-      ? await getOrcaRecoveryStatusByGranuleIdAndCollection(granuleId, result.collectionId)
-      : undefined;
-  return res.send({ ...result, recoveryStatus });
+  return res.send({ ...result });
 }
 
 const BulkOperationsPayloadSchema = z.object({
@@ -1260,6 +1244,74 @@ async function bulkDelete(req, res) {
     operationType: 'Bulk Granule Delete', // this value is set on an ENUM field, so cannot change
     payload: {
       type: 'BULK_GRANULE_DELETE',
+      payload: { ...payload, concurrency, maxDbConnections },
+      envVars: {
+        cmr_client_id: process.env.cmr_client_id,
+        CMR_ENVIRONMENT: process.env.CMR_ENVIRONMENT,
+        cmr_oauth_provider: process.env.cmr_oauth_provider,
+        cmr_password_secret_name: process.env.cmr_password_secret_name,
+        cmr_provider: process.env.cmr_provider,
+        cmr_username: process.env.cmr_username,
+        granule_sns_topic_arn: process.env.granule_sns_topic_arn,
+        KNEX_DEBUG: payload.knexDebug ? 'true' : 'false',
+        launchpad_api: process.env.launchpad_api,
+        launchpad_certificate: process.env.launchpad_certificate,
+        launchpad_passphrase_secret_name:
+          process.env.launchpad_passphrase_secret_name,
+        METRICS_ES_HOST: process.env.METRICS_ES_HOST,
+        METRICS_ES_PASS: process.env.METRICS_ES_PASS,
+        METRICS_ES_USER: process.env.METRICS_ES_USER,
+        stackName: process.env.stackName,
+        system_bucket: process.env.system_bucket,
+      },
+    },
+  };
+
+  log.debug(
+    `About to invoke lambda to start async operation ${asyncOperationId}`
+  );
+  await startAsyncOperation.invokeStartAsyncOperationLambda(
+    asyncOperationEvent
+  );
+  return res.status(202).send({ id: asyncOperationId });
+}
+
+const BulkRemoveFromCmrPayloadSchema = z.object({
+  knexDebug: z.boolean().optional(),
+  concurrency: z.number().int().positive().optional(),
+  maxDbConnections: z.number().int().positive().optional(),
+  batchSize: z.number().int().positive().optional(),
+}).catchall(z.unknown());
+
+const parseBulkRemoveFromCmrPayload = zodParser('Bulk remove from CMR payload', BulkRemoveFromCmrPayloadSchema);
+
+/**
+ * Start an AsyncOperation that will perform a bulk granule removal from CMR
+ *
+ * @param {Request} req - express request object
+ * @param {Response} res - express response object
+ * @returns {Promise<unknown>} the promise of express response object
+ */
+async function bulkRemoveFromCmr(req, res) {
+  const payload = parseBulkRemoveFromCmrPayload(req.body);
+  if (isError(payload)) {
+    return returnCustomValidationErrors(res, payload);
+  }
+
+  const concurrency = payload.concurrency || 10;
+
+  const maxDbConnections = payload.maxDbConnections || concurrency;
+
+  const asyncOperationId = uuidv4();
+  const asyncOperationEvent = {
+    asyncOperationId,
+    cluster: process.env.EcsCluster,
+    callerLambdaName: getFunctionNameFromRequestContext(req),
+    lambdaName: process.env.BulkOperationLambda,
+    description: 'Bulk granule removal from CMR',
+    operationType: 'Bulk Granule Remove From CMR', // this value is set on an ENUM field, so cannot change
+    payload: {
+      type: 'BULK_GRANULE_REMOVE_FROM_CMR',
       payload: { ...payload, concurrency, maxDbConnections },
       envVars: {
         cmr_client_id: process.env.cmr_client_id,
@@ -1436,6 +1488,12 @@ router.post(
   bulkReingest,
   asyncOperationEndpointErrorHandler
 );
+router.post(
+  '/bulkRemoveFromCmr',
+  validateBulkGranulesRequest,
+  bulkRemoveFromCmr,
+  asyncOperationEndpointErrorHandler
+);
 router.delete('/:granuleId', delByGranuleId);
 router.delete('/:collectionId/:granuleId', del);
 
@@ -1444,6 +1502,7 @@ module.exports = {
   bulkChangeCollection,
   bulkOperations,
   bulkReingest,
+  bulkRemoveFromCmr,
   del,
   create,
   put,
