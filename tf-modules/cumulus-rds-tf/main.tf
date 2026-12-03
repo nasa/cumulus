@@ -23,6 +23,39 @@ locals {
   )
 }
 
+# Detect overlap between the weekly maintenance window ("ddd:hh24:mi-ddd:hh24:mi") and the
+# daily backup window ("hh24:mi-hh24:mi"), which RDS rejects at apply time. Both windows are
+# converted to minutes since Sun 00:00 (either may wrap: midnight for backups, end of week for
+# maintenance), and the backup window is repeated for every day the maintenance window could
+# touch. Enforced by a precondition on aws_rds_cluster.cumulus; it can't be a variable
+# validation because these locals depend on the variables being validated (cycle).
+locals {
+  day_minutes  = 24 * 60
+  week_minutes = 7 * local.day_minutes
+  day_index    = { sun = 0, mon = 1, tue = 2, wed = 3, thu = 4, fri = 5, sat = 6 }
+
+  maintenance_window_parts = try(regex(
+    "^(sun|mon|tue|wed|thu|fri|sat):([0-9]{2}):([0-9]{2})-(sun|mon|tue|wed|thu|fri|sat):([0-9]{2}):([0-9]{2})$",
+    lower(var.preferred_maintenance_window)
+  ), null)
+  backup_window_parts = try(regex("^([0-9]{2}):([0-9]{2})-([0-9]{2}):([0-9]{2})$", var.backup_window), null)
+
+  maintenance_window_start   = local.maintenance_window_parts == null ? null : local.day_index[local.maintenance_window_parts[0]] * local.day_minutes + tonumber(local.maintenance_window_parts[1]) * 60 + tonumber(local.maintenance_window_parts[2])
+  maintenance_window_end_raw = local.maintenance_window_parts == null ? null : local.day_index[local.maintenance_window_parts[3]] * local.day_minutes + tonumber(local.maintenance_window_parts[4]) * 60 + tonumber(local.maintenance_window_parts[5])
+  maintenance_window_end     = local.maintenance_window_parts == null ? null : (local.maintenance_window_end_raw > local.maintenance_window_start ? local.maintenance_window_end_raw : local.maintenance_window_end_raw + local.week_minutes)
+
+  backup_window_start   = local.backup_window_parts == null ? null : tonumber(local.backup_window_parts[0]) * 60 + tonumber(local.backup_window_parts[1])
+  backup_window_end_raw = local.backup_window_parts == null ? null : tonumber(local.backup_window_parts[2]) * 60 + tonumber(local.backup_window_parts[3])
+  backup_window_end     = local.backup_window_parts == null ? null : (local.backup_window_end_raw > local.backup_window_start ? local.backup_window_end_raw : local.backup_window_end_raw + local.day_minutes)
+
+  # Windows that only touch end-to-end (e.g. maintenance ending at 07:00, backup starting at 07:00) do not overlap.
+  maintenance_window_overlaps_backup_window = (local.maintenance_window_parts == null || local.backup_window_parts == null) ? false : anytrue([
+    for day in range(-1, 15) :
+    local.maintenance_window_start < day * local.day_minutes + local.backup_window_end &&
+    day * local.day_minutes + local.backup_window_start < local.maintenance_window_end
+  ])
+}
+
 resource "aws_db_subnet_group" "default" {
   name_prefix = var.aws_db_subnet_group_prefix
   subnet_ids  = var.subnets
@@ -146,6 +179,11 @@ resource "aws_rds_cluster" "cumulus" {
 
   lifecycle {
     ignore_changes = [engine_version]
+
+    precondition {
+      condition     = !local.maintenance_window_overlaps_backup_window
+      error_message = "preferred_maintenance_window (${coalesce(var.preferred_maintenance_window, "null")}) overlaps backup_window (${var.backup_window}), which RDS does not allow. Both windows are UTC; the backup window recurs daily."
+    }
   }
 }
 

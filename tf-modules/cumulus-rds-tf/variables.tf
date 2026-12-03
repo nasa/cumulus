@@ -24,9 +24,17 @@ variable "backup_window" {
 }
 
 variable "preferred_maintenance_window" {
-  description = "Preferred weekly maintenance window (UTC) for the RDS cluster and its instances, in the format ddd:hh24:mi-ddd:hh24:mi (e.g. \"Wed:04:00-Wed:06:00\"). Must be at least 30 minutes and must not overlap backup_window. If null, AWS assigns/retains the window."
+  description = "Preferred weekly maintenance window (UTC) for the RDS cluster and its instances, in the format ddd:hh24:mi-ddd:hh24:mi (e.g. \"Wed:04:00-Wed:06:00\"). Must be at least 30 minutes and must not overlap backup_window (enforced at plan time). If null, AWS assigns/retains the window."
   type        = string
   default     = null
+
+  validation {
+    condition = var.preferred_maintenance_window == null || can(regex(
+      "^(sun|mon|tue|wed|thu|fri|sat):([01][0-9]|2[0-3]):[0-5][0-9]-(sun|mon|tue|wed|thu|fri|sat):([01][0-9]|2[0-3]):[0-5][0-9]$",
+      lower(coalesce(var.preferred_maintenance_window, "-"))
+    ))
+    error_message = "preferred_maintenance_window must be in the format ddd:hh24:mi-ddd:hh24:mi (UTC), e.g. \"Wed:04:00-Wed:06:00\"."
+  }
 }
 
 variable "copy_tags_to_snapshot" {

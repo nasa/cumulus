@@ -12,7 +12,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Added `preferred_maintenance_window` and `copy_tags_to_snapshot` variables to the
     `cumulus-rds-tf` module and the `example/rds-cluster-tf` deployment.
     - `preferred_maintenance_window` is applied to the RDS cluster and its instances. It defaults
-      to `null`, which leaves the existing AWS-assigned window unchanged.
+      to `null`, which leaves the existing AWS-assigned window unchanged. Its format is validated,
+      and `terraform plan` fails if it overlaps `backup_window`.
     - `copy_tags_to_snapshot` defaults to `true`. Existing clusters will show an in-place update
       (`false` -> `true`) on their next apply; no downtime is expected.
 
