@@ -21,6 +21,11 @@ variable "backup_window" {
   description = "Preferred database backup window (UTC)"
   type        = string
   default     = "07:00-09:00"
+
+  validation {
+    condition     = var.backup_window == null || can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$", var.backup_window))
+    error_message = "backup_window must be in the format hh24:mi-hh24:mi (UTC), e.g. \"07:00-09:00\"."
+  }
 }
 
 variable "preferred_maintenance_window" {

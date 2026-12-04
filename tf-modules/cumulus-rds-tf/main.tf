@@ -23,37 +23,43 @@ locals {
   )
 }
 
-# Detect overlap between the weekly maintenance window ("ddd:hh24:mi-ddd:hh24:mi") and the
-# daily backup window ("hh24:mi-hh24:mi"), which RDS rejects at apply time. Both windows are
-# converted to minutes since Sun 00:00 (either may wrap: midnight for backups, end of week for
-# maintenance), and the backup window is repeated for every day the maintenance window could
-# touch. Enforced by a precondition on aws_rds_cluster.cumulus; it can't be a variable
-# validation because these locals depend on the variables being validated (cycle).
+# RDS rejects a maintenance window (weekly) that overlaps the backup window (daily). Check for that
+# here so it fails at plan time, via the precondition on aws_rds_cluster.cumulus. (It can't be a
+# variable validation: these locals depend on the variables being validated.)
 locals {
-  day_minutes  = 24 * 60
-  week_minutes = 7 * local.day_minutes
-  day_index    = { sun = 0, mon = 1, tue = 2, wed = 3, thu = 4, fri = 5, sat = 6 }
+  minutes_per_day  = 24 * 60
+  minutes_per_week = 7 * local.minutes_per_day
+  weekday_index    = { sun = 0, mon = 1, tue = 2, wed = 3, thu = 4, fri = 5, sat = 6 }
 
-  maintenance_window_parts = try(regex(
-    "^(sun|mon|tue|wed|thu|fri|sat):([0-9]{2}):([0-9]{2})-(sun|mon|tue|wed|thu|fri|sat):([0-9]{2}):([0-9]{2})$",
-    lower(var.preferred_maintenance_window)
-  ), null)
-  backup_window_parts = try(regex("^([0-9]{2}):([0-9]{2})-([0-9]{2}):([0-9]{2})$", var.backup_window), null)
+  # Split each window into its parts. Unset windows get a placeholder; the check is skipped for them.
+  # "Wed:04:00-Wed:06:00" -> ["wed", "04", "00", "wed", "06", "00"]
+  maintenance_parts = split(":", replace(lower(coalesce(var.preferred_maintenance_window, "sun:00:00-sun:00:00")), "-", ":"))
+  # "07:00-09:00" -> ["07", "00", "09", "00"]
+  backup_parts = split(":", replace(coalesce(var.backup_window, "00:00-00:00"), "-", ":"))
 
-  maintenance_window_start   = local.maintenance_window_parts == null ? null : local.day_index[local.maintenance_window_parts[0]] * local.day_minutes + tonumber(local.maintenance_window_parts[1]) * 60 + tonumber(local.maintenance_window_parts[2])
-  maintenance_window_end_raw = local.maintenance_window_parts == null ? null : local.day_index[local.maintenance_window_parts[3]] * local.day_minutes + tonumber(local.maintenance_window_parts[4]) * 60 + tonumber(local.maintenance_window_parts[5])
-  maintenance_window_end     = local.maintenance_window_parts == null ? null : (local.maintenance_window_end_raw > local.maintenance_window_start ? local.maintenance_window_end_raw : local.maintenance_window_end_raw + local.week_minutes)
+  # Maintenance window, in minutes since Sun 00:00. If it ends "before" it starts, it wraps into
+  # the next week (e.g. Sat:23:00-Sun:01:00).
+  maintenance_start     = local.weekday_index[local.maintenance_parts[0]] * local.minutes_per_day + local.maintenance_parts[1] * 60 + local.maintenance_parts[2]
+  maintenance_end_input = local.weekday_index[local.maintenance_parts[3]] * local.minutes_per_day + local.maintenance_parts[4] * 60 + local.maintenance_parts[5]
+  maintenance_end       = local.maintenance_end_input > local.maintenance_start ? local.maintenance_end_input : local.maintenance_end_input + local.minutes_per_week
 
-  backup_window_start   = local.backup_window_parts == null ? null : tonumber(local.backup_window_parts[0]) * 60 + tonumber(local.backup_window_parts[1])
-  backup_window_end_raw = local.backup_window_parts == null ? null : tonumber(local.backup_window_parts[2]) * 60 + tonumber(local.backup_window_parts[3])
-  backup_window_end     = local.backup_window_parts == null ? null : (local.backup_window_end_raw > local.backup_window_start ? local.backup_window_end_raw : local.backup_window_end_raw + local.day_minutes)
+  # Backup window, in minutes since midnight. It runs every day and may cross midnight (e.g. 23:00-01:00).
+  backup_start_time = local.backup_parts[0] * 60 + local.backup_parts[1]
+  backup_end_time   = local.backup_parts[2] * 60 + local.backup_parts[3]
+  backup_length     = local.backup_end_time > local.backup_start_time ? local.backup_end_time - local.backup_start_time : local.backup_end_time - local.backup_start_time + local.minutes_per_day
 
-  # Windows that only touch end-to-end (e.g. maintenance ending at 07:00, backup starting at 07:00) do not overlap.
-  maintenance_window_overlaps_backup_window = (local.maintenance_window_parts == null || local.backup_window_parts == null) ? false : anytrue([
-    for day in range(-1, 15) :
-    local.maintenance_window_start < day * local.day_minutes + local.backup_window_end &&
-    day * local.day_minutes + local.backup_window_start < local.maintenance_window_end
-  ])
+  # The two backups around the start of maintenance: the last one to start at or before it,
+  # and the next one after it.
+  backup_on_maintenance_day = floor(local.maintenance_start / local.minutes_per_day) * local.minutes_per_day + local.backup_start_time
+  previous_backup_start     = local.backup_on_maintenance_day <= local.maintenance_start ? local.backup_on_maintenance_day : local.backup_on_maintenance_day - local.minutes_per_day
+  next_backup_start         = local.previous_backup_start + local.minutes_per_day
+
+  # Overlap if the previous backup is still running when maintenance starts, or the next backup
+  # starts before maintenance ends. Windows that only touch end-to-end don't overlap.
+  maintenance_window_overlaps_backup_window = (var.preferred_maintenance_window == null || var.backup_window == null) ? false : (
+    local.maintenance_start < local.previous_backup_start + local.backup_length ||
+    local.next_backup_start < local.maintenance_end
+  )
 }
 
 resource "aws_db_subnet_group" "default" {

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
       and `terraform plan` fails if it overlaps `backup_window`.
     - `copy_tags_to_snapshot` defaults to `true`. Existing clusters will show an in-place update
       (`false` -> `true`) on their next apply; no downtime is expected.
+    - The existing `backup_window` variable now validates its format (`hh24:mi-hh24:mi`).
 
 ### Fixed
 
