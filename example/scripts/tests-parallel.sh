@@ -8,7 +8,16 @@ echo Running parallel integration tests
 (while true; do sleep 60; echo .; done) &
 DOT_PID="$!"
 
-TESTS=$(find spec/parallel -type f -name '*spec.js' -or -name '*Spec.js')
+SLOW=(
+    spec/parallel/sqsRuleSpec.js
+    spec/parallel/cnmWorkflow/KinesisTestTriggerSpec.js
+    spec/parallel/createReconciliationReport/CreateReconciliationReportSpec.js
+)
+ALL=$(find spec/parallel -type f \( -name '*spec.js' -or -name '*Spec.js' \) | sort)
+REST=$(printf '%s\n' "$ALL" | grep -vxFf <(printf '%s\n' "${SLOW[@]}"))
+TESTS="$(printf '%s\n' "${SLOW[@]}") $REST"
+echo $TESTS
+
 testOutputDir=scripts/test_output
 testTimeout=1200
 
