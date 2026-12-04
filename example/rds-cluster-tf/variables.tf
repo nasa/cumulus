@@ -48,6 +48,18 @@ variable "deletion_protection" {
   default     = true
 }
 
+variable "preferred_maintenance_window" {
+  description = "Preferred weekly maintenance window (UTC) for the RDS cluster and its instances, in the format ddd:hh24:mi-ddd:hh24:mi (e.g. \"Wed:04:00-Wed:06:00\"). Must be at least 30 minutes and must not overlap the backup window. If null, AWS assigns/retains the window."
+  type        = string
+  default     = null
+}
+
+variable "copy_tags_to_snapshot" {
+  description = "If true, copy all RDS cluster tags to cluster snapshots"
+  type        = bool
+  default     = true
+}
+
 variable "cluster_identifier" {
   description = "DB identifier for the RDS cluster that will be created"
   type        = string
