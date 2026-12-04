@@ -10,7 +10,7 @@ DOT_PID="$!"
 
 # list of slower specs that need to be triggered early
 SLOW=(
-    spec/parallel/sqsRuleSpec.js
+    spec/parallel/testAPI/sqsRuleSpec.js
     spec/parallel/cnmWorkflow/KinesisTestTriggerSpec.js
     spec/parallel/createReconciliationReport/CreateReconciliationReportSpec.js
 )
