@@ -20,6 +20,7 @@ REST=$(printf '%s\n' "$ALL" | grep -vxFf <(printf '%s\n' "${SLOW[@]}"))
 # First pipe in the slow one, then the rest to create the
 # desired order with slow tests first
 TESTS="$(printf '%s\n' "${SLOW[@]}") $REST"
+echo "Integration tests are ordered to run slowest specs first to reduce overall run time"
 echo $TESTS
 
 testOutputDir=scripts/test_output
