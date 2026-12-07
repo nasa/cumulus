@@ -30,6 +30,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 - **CUMULUS-5940**
   - Added logic to parallel integration tests bash script to change the order in which parallel integration tests are run, so that the slowest tests run first and are not left running on their own at the end
 
+### Removed
+
+- **CUMULUS-5749**
+  - Removed all old versioned docs older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo
+
 ## [v22.5.1] 2026-11-23
 
 ### Added
