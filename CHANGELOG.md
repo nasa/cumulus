@@ -25,6 +25,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
     advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
     audit to fail. `tar` is only a transitive dev/build dependency (via `lerna`).
 
+### Removed
+
+- **CUMULUS-5749**
+  - Removed all old versioned docs older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo
+
 ## [v22.5.1] 2026-11-23
 
 ### Added
