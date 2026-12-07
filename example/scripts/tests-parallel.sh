@@ -13,6 +13,9 @@ SLOW=(
     spec/parallel/testAPI/sqsRuleSpec.js
     spec/parallel/cnmWorkflow/KinesisTestTriggerSpec.js
     spec/parallel/createReconciliationReport/CreateReconciliationReportSpec.js
+    spec/parallel/cnmWorkflow/KinesisTestTriggerWithUniqueGranuleIdsSpec.js
+    spec/parallel/startSF/startSfSpec.js
+    spec/parallel/replays/KinesisReplaySpec.js
 )
 ALL=$(find spec/parallel -type f \( -name '*spec.js' -or -name '*Spec.js' \) | sort)
 # Get all tests except for the slow ones
