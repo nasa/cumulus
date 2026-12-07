@@ -337,3 +337,39 @@ resource "aws_iam_role_policy" "ecs_task_role_policy" {
   role   = var.ecs_task_role.name
   policy = data.aws_iam_policy_document.ecs_task_role_policy.json
 }
+
+resource "aws_iam_role" "scheduler" {
+  name = "${var.prefix}-archive-scheduler"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "scheduler.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  name = "${var.prefix}-archive-scheduler"
+  role = aws_iam_role.scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = "lambda:InvokeFunction"
+        Resource = [
+          aws_lambda_function.clean_executions.arn,
+          aws_lambda_function.private_api.arn
+        ]
+      }
+    ]
+  })
+}
