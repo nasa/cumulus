@@ -112,6 +112,16 @@ data "aws_iam_policy_document" "lambda_api_gateway_policy" {
 
   statement {
     actions = [
+      "scheduler:CreateSchedule",
+      "scheduler:UpdateSchedule",
+      "scheduler:DeleteSchedule",
+      "scheduler:GetSchedule"
+    ]
+    resources = ["arn:aws:scheduler:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:schedule/*/${var.prefix}-*"]
+  }
+
+  statement {
+    actions = [
       "sns:publish",
       "sns:Subscribe",
       "sns:Unsubscribe",
@@ -198,7 +208,8 @@ data "aws_iam_policy_document" "lambda_api_gateway_policy" {
     ]
     resources = [
       var.ecs_execution_role.arn,
-      var.ecs_task_role.arn
+      var.ecs_task_role.arn,
+      aws_iam_role.scheduler.arn
     ]
   }
 }
