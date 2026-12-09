@@ -33,7 +33,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 ### Removed
 
 - **CUMULUS-5749**
-  - Removed all old versioned docs older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo
+  - Removed all old versioned docs that are older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo
 
 ## [v22.5.1] 2026-11-23
 
