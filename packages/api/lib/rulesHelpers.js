@@ -18,9 +18,10 @@ const {
   CreateEventSourceMappingCommand,
   EventSourcePosition,
 } = require('@aws-sdk/client-lambda');
+const { CreateScheduleCommand, FlexibleTimeWindowMode, UpdateScheduleCommand } = require('@aws-sdk/client-scheduler');
 
 const awsServices = require('@cumulus/aws-client/services');
-const { lambda } = require('@cumulus/aws-client/services');
+const { lambda, scheduler } = require('@cumulus/aws-client/services');
 const CloudwatchEvents = require('@cumulus/aws-client/CloudwatchEvents');
 const Logger = require('@cumulus/logger');
 const s3Utils = require('@cumulus/aws-client/S3');
@@ -394,10 +395,26 @@ async function deleteRuleResources(knex, rule) {
   log.info(`Initiating deletion of rule ${JSON.stringify(rule)}`);
   switch (type) {
   case 'scheduled': {
+    // Delete legacy CloudWatch Event target and rule (ignore if already migrated/not found)
     const targetId = 'lambdaTarget';
     const name = `${process.env.stackName}-${rule.name}`;
-    await CloudwatchEvents.deleteTarget(targetId, name);
-    await CloudwatchEvents.deleteEvent(name);
+    try {
+      await CloudwatchEvents.deleteTarget(targetId, name);
+      await CloudwatchEvents.deleteEvent(name);
+    } catch (error) {
+      if (error.name !== 'ResourceNotFoundException') {
+        throw error;
+      }
+    }
+
+    // Delete EventBridge Scheduler schedule (ignore if it's a legacy rule that hasn't migrated)
+    try {
+      await scheduler().deleteSchedule({ Name: name });
+    } catch (error) {
+      if (error.name !== 'ResourceNotFoundException') {
+        throw error;
+      }
+    }
     break;
   }
   case 'kinesis': {
@@ -655,30 +672,34 @@ function updateKinesisRuleArns(ruleItem, ruleArns) {
   return updatedRuleItem;
 }
 
-/**
-   * Adds CloudWatch event rule and target
-   *
-   * @param {RuleRecord} item - The rule item
-   * @param {unknown} payload  - The payload input of the CloudWatch event
-   * @returns {void}
-   */
-async function addRule(item, payload) {
-  const name = `${process.env.stackName}-${item.name}`;
-  await CloudwatchEvents.putEvent(
-    name,
-    item.rule.value,
-    item.state,
-    'Rule created by cumulus-api'
-  );
-  const targetId = 'lambdaTarget';
-  await CloudwatchEvents.putTarget(
-    name,
-    targetId,
-    process.env.invokeArn,
-    JSON.stringify(omit(payload, 'template'))
-  );
+function buildScheduleParams(item, payload) {
+  return {
+    Name: `${process.env.stackName}-${item.name}`,
+    ScheduleExpression: item.rule.value,
+    State: item.state,
+    Description: 'Schedule created by cumulus-api',
+    FlexibleTimeWindow: {
+      Mode: FlexibleTimeWindowMode.OFF,
+    },
+    Target: {
+      Arn: process.env.invokeArn,
+      RoleArn: process.env.schedulerRoleArn,
+      Input: JSON.stringify(omit(payload, 'template')),
+    },
+  };
 }
 
+/**
+ * Adds EventBridge Scheduler schedule and target
+ *
+ * @param {RuleRecord} item - The rule item
+ * @param {unknown} payload - The payload input of the schedule
+ * @returns {Promise<void>}
+ */
+async function addRule(item, payload) {
+  const command = new CreateScheduleCommand(buildScheduleParams(item, payload));
+  await scheduler().send(command);
+}
 /**
  * Checks if record is valid
  *
@@ -728,6 +749,39 @@ async function invokeRerun(rule) {
   }
 }
 
+async function deleteLegacyCloudWatchRule(name) {
+  try {
+    await CloudwatchEvents.deleteTarget('lambdaTarget', name);
+  } catch (error) {
+    if (error.name !== 'ResourceNotFoundException') {
+      throw error;
+    }
+  }
+
+  try {
+    await CloudwatchEvents.deleteEvent(name);
+  } catch (error) {
+    if (error.name !== 'ResourceNotFoundException') {
+      throw error;
+    }
+  }
+}
+
+async function updateSchedule(item, payload) {
+  const params = buildScheduleParams(item, payload);
+
+  try {
+    await scheduler().send(new UpdateScheduleCommand(params));
+  } catch (error) {
+    if (error.name === 'ResourceNotFoundException') {
+      await scheduler().send(new CreateScheduleCommand(params));
+      await deleteLegacyCloudWatchRule(params.Name);
+      return;
+    }
+    throw error;
+  }
+}
+
 /**
  * Updates rule trigger for rule object
  *
@@ -745,7 +799,7 @@ async function updateRuleTrigger(original, updated) {
   switch (resultRule.rule.type) {
   case 'scheduled': {
     const payload = await buildPayload(resultRule);
-    await addRule(resultRule, payload);
+    await updateSchedule(resultRule, payload);
     break;
   }
   case 'kinesis':

@@ -339,7 +339,7 @@ resource "aws_iam_role_policy" "ecs_task_role_policy" {
 }
 
 resource "aws_iam_role" "scheduler" {
-  name = "${var.prefix}-archive-scheduler"
+  name = "${var.prefix}-cumulus-archive-scheduler"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -367,7 +367,8 @@ resource "aws_iam_role_policy" "scheduler" {
         Action = "lambda:InvokeFunction"
         Resource = [
           aws_lambda_function.clean_executions.arn,
-          aws_lambda_function.private_api.arn
+          aws_lambda_function.private_api.arn,
+          var.schedule_sf_function_arn
         ]
       }
     ]
