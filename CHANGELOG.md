@@ -35,6 +35,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 - **CUMULUS-5749**
   - Removed all old versioned docs that are older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo
 
+### Updated
+
+- **CUMULUS-5732**
+  - Updated Terraform modules to create EventBridge Scheduler schedules instead of legacy EventBridge scheduled rules.
+  - Updated Cumulus API rule logic to create, update, and delete `scheduled` rules using AWS EventBridge
+    Scheduler, while removing legacy EventBridge scheduled rules and targets on update and deletion.
+
 ## [v22.5.1] 2026-11-23
 
 ### Added

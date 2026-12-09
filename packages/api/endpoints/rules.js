@@ -158,7 +158,7 @@ async function patchRule(params) {
     return invokeRerun(oldApiRule).then(() => res.send(oldApiRule));
   }
 
-  if (['kinesis', 'scheduled', 'sns'].includes(oldApiRule.rule.type)) {
+  if (['kinesis', 'sns'].includes(oldApiRule.rule.type)) {
     await deleteRuleResources(knex, oldApiRule);
   }
   const apiRuleWithTrigger = await updateRuleTrigger(oldApiRule, apiRule);
