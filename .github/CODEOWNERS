@@ -1,0 +1,21 @@
+# CODEOWNERS for nasa/cumulus
+#
+# Code owners are automatically requested for review on PRs that modify
+# matching files. With "Require review from Code Owners" enabled on master,
+# merge is blocked until an owner of each modified area approves.
+#
+# Rule precedence: the LAST matching pattern wins. Owners from multiple
+# lines are never combined. Keep general rules at the top and more specific
+# rules below them.
+#
+# Optional or situational reviews (Sysops, Opex, etc.) are NOT enforced here.
+# PR authors are responsible for requesting those reviews as needed.
+
+# Default owner: everything not matched by a later rule.
+*               @nasa/cumulus-dev
+
+# Workflow tasks (node and python)
+/tasks/         @nasa/cumulus-task
+
+# No required owner
+/CHANGELOG.md
