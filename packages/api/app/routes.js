@@ -19,6 +19,7 @@ const reconcilliationReports = require('../endpoints/reconciliation-reports');
 const replays = require('../endpoints/replays');
 const schemas = require('../endpoints/schemas');
 const stats = require('../endpoints/stats');
+const users = require('../endpoints/users');
 const version = require('../endpoints/version');
 const workflows = require('../endpoints/workflows');
 const deadLetterArchive = require('../endpoints/dead-letter-archive');
@@ -94,6 +95,8 @@ if (launchpadProtectedAuth()) {
   router.get('/token', launchpadSaml.samlToken);
   router.post('/refresh', launchpadSaml.refreshEndpoint);
 } else {
+  router.get('/userInfo', users.userInfo);
+  router.post('/userAppContent', users.userAppContent);
   log.info('Using token authentication');
   router.get('/token', token.tokenEndpoint);
   router.post('/refresh', token.refreshEndpoint);

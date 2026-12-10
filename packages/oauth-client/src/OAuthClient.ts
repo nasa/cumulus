@@ -170,11 +170,14 @@ export class OAuthClient {
     params: {
       path: string,
       form: { [key: string]: any },
+      token?: string,
+      data?: object,
       headers?: Headers,
     }
   ) {
     // https://github.com/sindresorhus/got/issues/1169
-    const credentials = encodeCredentials(this.clientId, this.clientPassword);
+    const auth = params.token ? `Bearer ${params.token}` : `Basic ${encodeCredentials(this.clientId, this.clientPassword)}`;
+    const data = params.data || {};
 
     return got.post(
       params.path,
@@ -182,8 +185,9 @@ export class OAuthClient {
         prefixUrl: this.loginUrl,
         headers: {
           ...params.headers,
-          Authorization: `Basic ${credentials}`,
+          Authorization: auth,
         },
+        json: data,
         form: params.form,
         responseType: 'json',
       }
