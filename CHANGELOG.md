@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
     audit to fail. `tar` is only a transitive dev/build dependency (via `lerna`).
 - **Build Issues**
   - Added a default value for CUMULUS_BASE_IMAGE in bamboo/docker-compose.yml to fix CI Docker Compose failures.
+  - Updated `jsonpath-plus` dependency to 11.0.1 to solve snyk vulnerabilities.
 
 ### Changed
 
