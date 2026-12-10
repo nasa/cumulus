@@ -25,7 +25,7 @@ echo "***Deploying stack with built source"
 ./bamboo/extract-ts-build-cache.sh
 
 npm install
-npm run ci:bootstrap
+npm run ci:bootstrap-no-scripts
 npm run package
 
 . ./bamboo/deploy-integration-stack.sh
