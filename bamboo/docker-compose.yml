@@ -46,7 +46,7 @@ services:
       - SFTP_ENABLED=0
       - SERVICES=athena,cloudformation,cloudwatch,dynamodb,iam,kinesis,kms,lambda,logs,s3,secretsmanager,sns,sqs,ssm,stepfunctions
   build_env:
-    image: $CUMULUS_BASE_IMAGE
+    image: ${CUMULUS_BASE_IMAGE:-maven.earthdata.nasa.gov/cumulus:latest}
     volumes:
       - ${CUMULUS_UNIT_TEST_DATA-/tmp/cumulus_unit_test_data}:${CUMULUS_UNIT_TEST_DATA-/tmp/cumulus_unit_test_data}
     environment:
