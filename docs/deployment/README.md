@@ -68,7 +68,8 @@ $ tfenv use 1.5.3
 [INFO] Switching completed
 ```
 
-It is recommended to stay on the Cumulus Core TF version which can be found [here](https://github.com/nasa/cumulus/blob/master/example/.tfversion). Any changes to that will be noted in the [release notes](https://github.com/nasa/cumulus/releases).
+It is recommended to stay on the Cumulus Core TF version which can be found [here](https://github.com/nasa/cumulus/blob/master/example/.tfversion), which is declared in
+[`mise.toml`](https://github.com/nasa/cumulus/blob/master/mise.toml).  Any changes to that will be noted in the [release notes](https://github.com/nasa/cumulus/releases).
 
 To verify your Terraform version, run:
 

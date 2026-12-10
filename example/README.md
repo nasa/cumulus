@@ -11,37 +11,25 @@ be deployed first, and creates the Dynamo tables. The
 workflows, etc. The `cumulus-tf` module depends on the resources created in the
 `data-persistence-tf` deployment.
 
-The following instructions will walk you through installing Terraform,
+The following instructions will walk you through installing the development tools,
 configuring Terraform, deploying the two root modules, and running your tests.
 
-## Install Terraform
+## Install development tools
 
-In order to manage your installed Terraform versions, we recommend using [`tfenv`](https://github.com/tfutils/tfenv).
+Install [Mise](https://mise.jdx.dev/getting-started.html), then install the
+versions of Terraform and the other development tools declared by the repo:
 
-If you are using a Mac and [Homebrew](https://brew.sh), installing `tfenv` is
-as follows:
-
-```shell
-brew update
-brew install tfenv
+```bash
+mise install
 ```
 
-In order to prevent state corruption and other issues, you **should only install and use the version of Terraform specified in the `example/.tfversion` file**:
-
-```shell
-env TFENV_ARCH=amd64 tfenv install $(cat example/.tfversion)
-```
-
-Verify that the correct version of Terraform is installed (version number should match `example/.tfversion`):
+To prevent state corruption and other issues, use the Terraform version
+specified in the root [`mise.toml`](../mise.toml). Verify the active version:
 
 ```shell
 $ terraform --version
 Terraform 1.12.2
 ```
-
-If you want to install Terraform manually,
-[installation instructions](https://learn.hashicorp.com/terraform/getting-started/install.html)
-are available.
 
 ## Clone and build Cumulus
 
@@ -50,7 +38,7 @@ Clone the `nasa/cumulus` repo from <https://github.com/nasa/cumulus.git>
 In the top-level repo directory:
 
 ```bash
-nvm use
+mise install
 npm install
 npm run bootstrap
 ```

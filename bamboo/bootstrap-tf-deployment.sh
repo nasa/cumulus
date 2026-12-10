@@ -1,20 +1,7 @@
 #!/bin/bash
 set -ex
 
-apt-get update
-apt-get install -y python3-pip
-pip install awscli
-
-TF_VERSION=$(cat .tfversion)
-# Fetch terraform binary
-if ! curl -o terraform_${TF_VERSION}_linux_amd64.zip https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip ; then
-  echo "ERROR: coudn't download terraform script" >&2
-  exit 1
-else
-  unzip -u ./terraform_${TF_VERSION}_linux_amd64.zip
-  chmod a+x ./terraform
-  rm ./terraform_${TF_VERSION}_linux_amd64.zip
-fi
+. ../bamboo/install-mise.sh
 
 DATA_PERSISTENCE_KEY="$DEPLOYMENT/data-persistence/terraform.tfstate"
 cd data-persistence-tf
@@ -29,7 +16,7 @@ echo "terraform {
 }" >> ci_backend.tf
 
 # Initialize deployment
-../terraform init \
+terraform init \
   -input=false
 
 if [[ $NGAP_ENV = "SIT" ]]; then
@@ -44,7 +31,7 @@ fi
 
 # Deploy data-persistence-tf via terraform
 echo "Deploying Cumulus data-persistence module to $DEPLOYMENT"
-../terraform apply \
+terraform apply \
   -auto-approve \
   -input=false \
   -var-file="../deployments/data-persistence/$BASE_VAR_FILE" \
@@ -68,7 +55,7 @@ echo "terraform {
 }" >> ci_backend.tf
 
 # Initialize deployment
-../terraform init \
+terraform init \
   -input=false
 
 set_iceberg_image_version
@@ -153,7 +140,7 @@ echo "Using Iceberg API image repository URL ${ICEBERG_IMAGE_REPOSITORY_URL}"
 
 # Deploy cumulus-tf via terraform
 echo "Deploying Cumulus example to $DEPLOYMENT"
-../terraform apply \
+terraform apply \
   -auto-approve \
   -input=false \
   -var-file="../deployments/cumulus/$BASE_VAR_FILE" \
