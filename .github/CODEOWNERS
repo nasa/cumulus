@@ -12,10 +12,13 @@
 # PR authors are responsible for requesting those reviews as needed.
 
 # Default owner: everything not matched by a later rule.
-*               @nasa/cumulus-dev
+*                           @nasa/cumulus-dev
 
 # Workflow tasks (node and python)
-/tasks/         @nasa/cumulus-task
+/tasks/                     @nasa/cumulus-task
+/docs/adding-a-task.md      @nasa/cumulus-task
+/docs/tasks.md              @nasa/cumulus-task
+/tf-modules/cumulus-task    @nasa/cumulus-task
 
 # No required owner
 /CHANGELOG.md
