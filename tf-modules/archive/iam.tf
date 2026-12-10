@@ -354,20 +354,22 @@ resource "aws_iam_role" "scheduler" {
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Principal = {
-        Service = "scheduler.amazonaws.com"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
       }
-      Action = "sts:AssumeRole"
-    }]
+    ]
   })
 
   tags = var.tags
 }
 
 resource "aws_iam_role_policy" "scheduler" {
-  name = "${var.prefix}-archive-scheduler"
+  name = "${var.prefix}-cumulus-archive-scheduler"
   role = aws_iam_role.scheduler.id
 
   policy = jsonencode({

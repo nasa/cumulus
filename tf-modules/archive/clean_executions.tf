@@ -41,7 +41,7 @@ resource "aws_lambda_function" "clean_executions" {
 }
 
 resource "aws_scheduler_schedule" "daily_execution_payload_cleanup" {
-  name                = "${var.prefix}_daily_execution_payload_cleanup"
+  name                = "${var.prefix}-daily_execution_payload_cleanup"
   schedule_expression = var.daily_execution_payload_cleanup_schedule_expression
 
   flexible_time_window {

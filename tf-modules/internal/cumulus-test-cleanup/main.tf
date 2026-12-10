@@ -55,40 +55,6 @@ resource "aws_lambda_function" "cumulus_test_cleanup" {
   tags = var.tags
 }
 
-resource "aws_iam_role" "cumulus_test_cleanup_scheduler" {
-  name = "cumulus_test_cleanup_scheduler"
-  tags = var.tags
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          Service = "scheduler.amazonaws.com"
-        }
-        Action = "sts:AssumeRole"
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy" "cumulus_test_cleanup_scheduler" {
-  name = "cumulus_test_cleanup_invoke_lambda"
-  role = aws_iam_role.cumulus_test_cleanup_scheduler.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = "lambda:InvokeFunction"
-        Resource = aws_lambda_function.cumulus_test_cleanup.arn
-      }
-    ]
-  })
-}
-
 resource "aws_scheduler_schedule" "cumulus_test_cleanup" {
   name                = "cumulus_test_cleanup"
   schedule_expression = "cron(0 1 * * ? *)"
