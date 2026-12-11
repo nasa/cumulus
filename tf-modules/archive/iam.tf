@@ -112,6 +112,16 @@ data "aws_iam_policy_document" "lambda_api_gateway_policy" {
 
   statement {
     actions = [
+      "scheduler:CreateSchedule",
+      "scheduler:UpdateSchedule",
+      "scheduler:DeleteSchedule",
+      "scheduler:GetSchedule"
+    ]
+    resources = ["arn:aws:scheduler:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:schedule/*/${var.prefix}-*"]
+  }
+
+  statement {
+    actions = [
       "sns:publish",
       "sns:Subscribe",
       "sns:Unsubscribe",
@@ -198,7 +208,8 @@ data "aws_iam_policy_document" "lambda_api_gateway_policy" {
     ]
     resources = [
       var.ecs_execution_role.arn,
-      var.ecs_task_role.arn
+      var.ecs_task_role.arn,
+      aws_iam_role.scheduler.arn
     ]
   }
 }
@@ -336,4 +347,43 @@ resource "aws_iam_role_policy" "ecs_task_role_policy" {
   name   = "${var.prefix}-ecs-task-role-policy"
   role   = var.ecs_task_role.name
   policy = data.aws_iam_policy_document.ecs_task_role_policy.json
+}
+
+resource "aws_iam_role" "scheduler" {
+  name = "${var.prefix}-cumulus-archive-scheduler"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  name = "${var.prefix}-cumulus-archive-scheduler"
+  role = aws_iam_role.scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = "lambda:InvokeFunction"
+        Resource = [
+          aws_lambda_function.clean_executions.arn,
+          aws_lambda_function.private_api.arn,
+          var.schedule_sf_function_arn
+        ]
+      }
+    ]
+  })
 }

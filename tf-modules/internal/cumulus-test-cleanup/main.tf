@@ -55,21 +55,16 @@ resource "aws_lambda_function" "cumulus_test_cleanup" {
   tags = var.tags
 }
 
-resource "aws_cloudwatch_event_rule" "cumulus_test_cleanup" {
+resource "aws_scheduler_schedule" "cumulus_test_cleanup" {
   name                = "cumulus_test_cleanup"
   schedule_expression = "cron(0 1 * * ? *)"
-  tags                = var.tags
-}
 
-resource "aws_cloudwatch_event_target" "cumulus_test_cleanup" {
-  target_id = "cleanup_lambda_target"
-  rule      = aws_cloudwatch_event_rule.cumulus_test_cleanup.name
-  arn       = aws_lambda_function.cumulus_test_cleanup.arn
-}
+  flexible_time_window {
+    mode = "OFF"
+  }
 
-resource "aws_lambda_permission" "cumulus_test_cleanup" {
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.cumulus_test_cleanup.arn
-  principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.cumulus_test_cleanup.arn
+  target {
+    arn      = aws_lambda_function.cumulus_test_cleanup.arn
+    role_arn = aws_iam_role.cumulus_test_cleanup_scheduler.arn
+  }
 }

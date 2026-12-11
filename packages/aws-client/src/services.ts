@@ -8,6 +8,7 @@ import { Kinesis } from '@aws-sdk/client-kinesis';
 import { KMS } from '@aws-sdk/client-kms';
 import { Lambda } from '@aws-sdk/client-lambda';
 import { CloudWatchEvents } from '@aws-sdk/client-cloudwatch-events';
+import { Scheduler } from '@aws-sdk/client-scheduler';
 import { S3, S3ClientConfig } from '@aws-sdk/client-s3';
 import { SecretsManager } from '@aws-sdk/client-secrets-manager';
 import { SFN } from '@aws-sdk/client-sfn';
@@ -25,6 +26,7 @@ export const athena = awsClient(AthenaClient, '2017-05-18');
 export const ecs = awsClient(ECS, '2014-11-13');
 export const ec2 = awsClient(EC2, '2016-11-15');
 export const cloudwatchevents = awsClient(CloudWatchEvents, '2015-10-07');
+export const scheduler = awsClient(Scheduler, '2021-06-30');
 export const dynamodb = awsClient(DynamoDB, '2012-08-10');
 export const dynamodbstreams = awsClient(DynamoDBStreamsClient, '2012-08-10');
 export const dynamodbDocClient = (docClientOptions?: TranslateConfig, dynamoOptions?: object) =>

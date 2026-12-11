@@ -51,6 +51,7 @@
     "@aws-sdk/client-athena": "^3.993.0",
     "@aws-sdk/client-cloudformation": "^3.993.0",
     "@aws-sdk/client-cloudwatch-events": "^3.993.0",
+    "@aws-sdk/client-scheduler": "^3.993.0",
     "@aws-sdk/client-dynamodb": "^3.993.0",
     "@aws-sdk/client-dynamodb-streams": "^3.993.0",
     "@aws-sdk/client-ec2": "^3.993.0",

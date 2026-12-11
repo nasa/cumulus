@@ -11,6 +11,7 @@ import { Kinesis } from '@aws-sdk/client-kinesis';
 import { KMS } from '@aws-sdk/client-kms';
 import { Lambda } from '@aws-sdk/client-lambda';
 import { S3 } from '@aws-sdk/client-s3';
+import { Scheduler } from '@aws-sdk/client-scheduler';
 import { SecretsManager } from '@aws-sdk/client-secrets-manager';
 import { SFN } from '@aws-sdk/client-sfn';
 import { SNS } from '@aws-sdk/client-sns';
@@ -29,6 +30,7 @@ export type AWSClientTypes =
     EC2 |
     ElasticsearchService |
     S3 |
+    Scheduler |
     SecretsManager |
     SFN |
     SNS |
