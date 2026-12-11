@@ -30,13 +30,13 @@ type ExecutionStatusToWorkflowStatusMap = {
   [K in ExecutionStatus]: Message.WorkflowStatus;
 };
 
-interface JSONPathAllResult {
+type JSONPathAllResult = {
   parent?: Record<string, unknown>;
   parentProperty?: string | number;
   path?: string;
   pointer?: string;
   value?: unknown;
-}
+};
 
 const executionStatusToWorkflowStatus = (
   executionStatus: ExecutionStatus
@@ -88,6 +88,7 @@ export const pullStepFunctionEvent = async (
     }
 
     const { parent, parentProperty } = replaceNodeSearch[0];
+    // parentProperty can be 0
     if (parent && parentProperty !== undefined) {
       parent[parentProperty] = remoteMsg;
       returnEvent = event;
