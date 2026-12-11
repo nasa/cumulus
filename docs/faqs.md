@@ -17,13 +17,10 @@ Below are some commonly asked questions that you may encounter that can assist y
 
   Answer: Here is a list of the tools and access that you will need in order to get started. To maintain the up-to-date versions that we are using please visit our [Cumulus main README](https://github.com/nasa/cumulus) for details.
 
-- [NVM](https://github.com/creationix/nvm) for node versioning
-- [AWS CLI](http://docs.aws.amazon.com/cli/latest/userguide/installing.html)
+- [Mise](https://mise.jdx.dev/) for Node.js, Python, Terraform, uv, and the AWS CLI
 - Bash
 - Docker (only required for testing)
-- docker-compose (only required for testing `pip install docker-compose`)
-- Python
-- [pipenv](https://pypi.org/project/pipenv/)
+- Docker Compose (only required for testing)
 
 :::info login credentials
 

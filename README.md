@@ -20,7 +20,7 @@ Below is in-depth guidance to help get you started with your Cumulus development
 - [Development](#-development)
   - [Installation](#installation)
     - [Prerequisites](#prerequisites)
-    - [Install Lerna](#install-lerna)
+    - [Install pre-commit](#install-pre-commit)
     - [Install Local Dependencies](#install-local-dependencies)
   - [Running the Cumulus APIs Locally](#running-the-cumulus-apis-locally)
   - [Tests](#-tests)
@@ -68,41 +68,20 @@ This is for installation for Cumulus development. See the [Cumulus deployment se
 
 ### Prerequisites
 
-- [NVM](https://github.com/creationix/nvm) and node version ~22.23.4
-- [AWS CLI](http://docs.aws.amazon.com/cli/latest/userguide/installing.html)
+- [Mise](https://mise.jdx.dev/getting-started.html)
+  - Mise installs the versions of Node.js, Python, uv, Terraform, and the AWS CLI
+declared in [`mise.toml`](./mise.toml):
 - Bash
 - [Docker](https://www.docker.com/) (only required for testing)
-- docker-compose (only required for testing `pip install docker-compose`)
-- Python 3.12
-- [uv](https://docs.astral.sh/uv/)
-- [pre-commit](https://pre-commit.com/)
-
-> You may use `brew` to install the prerequisites. Visit [Homebrew documentation](https://brew.sh/) for guidance.
-
-Install the correct node version:
+- Docker Compose (only required for testing)
 
 ```bash
-nvm install
-nvm use
+mise install
 ```
-
-### Install Lerna
-
-We use Lerna to manage multiple Cumulus packages in the same repo. You need to install Lerna as a global module first:
-
-```sh
-npm install -g lerna
-```
-
-### Install uv
-
-We use `uv` to manage python packages and dependencies. You need to install `uv` using either `brew` or
-the install scripts provided [here](https://docs.astral.sh/uv/getting-started/installation/)
-since `uv` can then be used to install python (similar to NVM for node).
 
 ### Install pre-commit
 
-You can install pre-commit with the following command:
+Install pre-commit and the other Python development dependencies with:
 
 ```sh
 uv sync --group lint
@@ -308,7 +287,7 @@ Make sure to name the package as `@cumulus/package-name`.
 ## Running command in all package folders
 
 ```sh
-lerna exec -- rm -rf ./package-lock.json
+npx lerna exec -- rm -rf ./package-lock.json
 ```
 
 ## Cleaning Up all the repos

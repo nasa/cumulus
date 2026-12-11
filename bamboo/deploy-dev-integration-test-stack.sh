@@ -19,6 +19,9 @@ if [[ $USE_CACHED_BOOTSTRAP == true ]]; then
   git fetch --all
   git checkout "$GIT_SHA"
 fi
+
+. ./bamboo/install-mise.sh
+
 echo "***Deploying stack with built source"
 
 # Extract cache of compiled TS files
