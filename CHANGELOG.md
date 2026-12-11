@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
     - `copy_tags_to_snapshot` defaults to `true`. Existing clusters will show an in-place update
       (`false` -> `true`) on their next apply; no downtime is expected.
     - The existing `backup_window` variable now validates its format (`hh24:mi-hh24:mi`).
+- **CUMULUS-6012**
+  - Added user get endpoint to queue Earthdata Login for user info
+  - Added user post endpoint to set user app content in Earthdata Login
 
 ### Fixed
 
