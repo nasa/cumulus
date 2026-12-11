@@ -30,6 +30,14 @@ type ExecutionStatusToWorkflowStatusMap = {
   [K in ExecutionStatus]: Message.WorkflowStatus;
 };
 
+type JSONPathAllResult = {
+  parent?: Record<string, unknown>;
+  parentProperty?: string | number;
+  path?: string;
+  pointer?: string;
+  value?: unknown;
+};
+
 const executionStatusToWorkflowStatus = (
   executionStatus: ExecutionStatus
 ): Message.WorkflowStatus => {
@@ -68,17 +76,21 @@ export const pullStepFunctionEvent = async (
   );
 
   let returnEvent = remoteMsg;
-  if (event.replace.TargetPath) {
+  if (event.replace?.TargetPath) {
     const replaceNodeSearch = JSONPath({
       path: event.replace.TargetPath,
       json: event,
       resultType: 'all',
-    });
+    }) as JSONPathAllResult[];
+
     if (replaceNodeSearch.length !== 1) {
       throw new Error(`Replacement TargetPath ${event.replace.TargetPath} invalid`);
     }
-    if (replaceNodeSearch[0].parent) {
-      replaceNodeSearch[0].parent[replaceNodeSearch[0].parentProperty] = remoteMsg;
+
+    const { parent, parentProperty } = replaceNodeSearch[0];
+    // parentProperty can be 0
+    if (parent && parentProperty !== undefined) {
+      parent[parentProperty] = remoteMsg;
       returnEvent = event;
       delete returnEvent.replace;
     }
