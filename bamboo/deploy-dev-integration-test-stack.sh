@@ -26,6 +26,7 @@ echo "***Deploying stack with built source"
 
 npm install
 npm run ci:bootstrap-no-scripts
+npx lerna run prepublish
 npm run package
 
 . ./bamboo/deploy-integration-stack.sh
