@@ -9,15 +9,18 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 ### Migration Notes
 
 - **CUMULUS-5732**
-  - Pause ingest before deployment to avoid interruptions.
-  - Deploying the cumulus-tf module now creates EventBridge Scheduler schedules instead of legacy
-    EventBridge scheduled rules.
-  - To migrate existing Cumulus API scheduled rules to EventBridge Scheduler, update each rule
-    through the Cumulus Dashboard or API. Updating a rule automatically creates a new EventBridge
-    Scheduler schedule and deletes the legacy EventBridge rule. Non-migrated rules will continue
-    to run as expected.
-	- EventBridge Scheduler only accepts minute, minutes, hour, hours, day, or days as units in
-    rate(value unit) expressions. Shorthand expressions like rate(1 min) are not supported and will fail.
+  - **Before Deployment:** Pause ingest before deployment to avoid interruptions.
+  - **What Changed:** Deploying the `cumulus-tf` terraform module now creates EventBridge Scheduler
+    schedules instead of legacy EventBridge scheduled rules.
+  - **Migration Steps:** To migrate existing Cumulus API scheduled rules to EventBridge Scheduler,
+    update each rule through the Cumulus Dashboard or API. Updating a rule automatically creates a
+    new EventBridge Scheduler schedule and deletes the legacy EventBridge rule.
+    - **Non-migrated** legacy EventBridge scheduled rules (previously created by `cumulus-api`) will
+    **stop invoking** `ScheduleSF` after deployment because the `events.amazonaws.com` resource-based
+    permission is removed from the Lambda function.
+  - **Rate Expression Rules:** EventBridge Scheduler only accepts `minute`, `minutes`, `hour`,
+    `hours`, `day`, or `days` as units in `rate(value unit)` expressions. Shorthand expressions
+    like `rate(1 min)` are not supported and will fail.
 
 ### Added
 
