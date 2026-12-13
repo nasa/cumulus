@@ -591,8 +591,6 @@ export const getObjectStreamBuffers = (
       objectReadStream.once('error', (error) => reject(error));
       objectReadStream.on('data', (chunk) => responseDataChunks.push(chunk));
 
-      // Once the stream has no more data, join the chunks into a string and
-      // return the string
       objectReadStream.once('end', () => resolve(responseDataChunks));
     } catch (error) {
       reject(error);
@@ -606,8 +604,11 @@ export const getObjectStreamBuffers = (
 export const getObjectStreamContents = async (
   objectReadStream: Readable
 ): Promise<string> => {
-  const buffers = await getObjectStreamBuffers(objectReadStream);
-  return buffers.join('');
+  let contents = '';
+  for await (const chunk of objectReadStream.setEncoding('utf8')) {
+    contents += chunk;
+  }
+  return contents;
 };
 
 /**

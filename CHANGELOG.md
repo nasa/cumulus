@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **[#4690](https://github.com/nasa/cumulus/issues/4690)**
+  - Fixed `getObjectStreamContents` in `@cumulus/aws-client` so UTF-8 characters are
+    preserved when their bytes arrive in separate S3 stream chunks.
 - **CUMULUS-5994**
   - Bumped the root `tar` npm override from `^7.5.8` to `^8.0.5` to resolve high-severity node-tar
     advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
