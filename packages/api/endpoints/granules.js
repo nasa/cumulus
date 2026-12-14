@@ -15,7 +15,7 @@ const {
 
 const Logger = require('@cumulus/logger');
 const { constructCollectionId, deconstructCollectionId } = require('@cumulus/message/Collections');
-const { RecordDoesNotExist, errorify } = require('@cumulus/errors');
+const { RecordDoesNotExist, errorify, CMRMetaFileNotFound, CMRInternalError } = require('@cumulus/errors');
 const { GranuleSearch } = require('@cumulus/db');
 
 const { ExecutionAlreadyExists } = require('@cumulus/aws-client/StepFunctions');
@@ -54,6 +54,7 @@ const { returnCustomValidationErrors } = require('../lib/endpoints');
 const { moveGranule, getFilesExistingAtLocation } = require('../lib/granules');
 const { reingestGranule, applyWorkflow } = require('../lib/ingest');
 const { unpublishGranule } = require('../lib/granule-remove-from-cmr');
+const { republishGranuleToCmr } = require('../lib/granule-republish-to-cmr');
 const {
   validateBulkGranulesRequest,
   getFunctionNameFromRequestContext,
@@ -383,6 +384,7 @@ async function put(req, res) {
   return await patchGranuleAndReturnStatus(req, res);
 }
 
+// eslint-disable-next-line complexity
 const _handleUpdateAction = async (
   req,
   res,
@@ -394,6 +396,8 @@ const _handleUpdateAction = async (
     reingestHandler = reingestGranule,
     updateGranuleStatusToQueuedMethod = updateGranuleStatusToQueued,
     getFilesExistingAtLocationMethod = getFilesExistingAtLocation,
+    // Injectable for unit tests
+    republishGranuleToCmrMethod = republishGranuleToCmr,
   } = req.testContext || {};
 
   const body = req.body;
@@ -484,6 +488,39 @@ const _handleUpdateAction = async (
     });
   }
 
+  if (action === 'republishToCmr') {
+    try {
+      const result = await republishGranuleToCmrMethod({
+        apiGranule,
+        knex,
+        // Optional request body fields, mirroring the task's config/input
+        cmrRevisionId: body.cmrRevisionId,
+        // Prefer an explicit override, then the collection's provider (if your
+        // schema has cmr_provider, as bulkChangeCollection assumes), then env
+        cmrProvider: body.cmrProvider ?? pgCollection.cmr_provider,
+        s3Concurrency: body.s3Concurrency,
+        cmrConcurrency: body.concurrency,
+      });
+
+      return res.send({
+        ...result,
+        action,
+        status: 'SUCCESS',
+      });
+    } catch (error) {
+      // Missing metadata file is a client-side or data problem: return 400, not 500
+      if (error instanceof CMRMetaFileNotFound) {
+        return res.boom.badRequest(`Cannot republish granule: ${error.message}`);
+      }
+      // Upstream CMR failure: report as 502 rather than a client error
+      if (error instanceof CMRInternalError) {
+        return res.boom.badGateway(`CMR request failed while republishing granule ${granuleId}`);
+      }
+      log.error(`Failed to republish granule ${granuleId} to CMR`, error);
+      throw error;
+    }
+  }
+
   if (action === 'move') {
     const filesAtDestination = await getFilesExistingAtLocationMethod(
       apiGranule,
@@ -515,7 +552,7 @@ const _handleUpdateAction = async (
     });
   }
   return res.boom.badRequest(
-    'Action is not supported. Choices are "applyWorkflow", "move", "reingest", "removeFromCmr" or specify no "action" to update an existing granule'
+    'Action is not supported. Choices are "applyWorkflow", "move", "reingest", "removeFromCmr", "republishToCmr", or specify no "action" to update an existing granule'
   );
 };
 
