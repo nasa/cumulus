@@ -607,7 +607,13 @@ export const getObjectStreamContents = async (
   objectReadStream: Readable
 ): Promise<string> => {
   const buffers = await getObjectStreamBuffers(objectReadStream);
-  return buffers.join('');
+  if (buffers.every((chunk: unknown) => typeof chunk === 'string')) {
+    return buffers.join('');
+  }
+  return Buffer.concat(
+    buffers.map((chunk: Buffer | Uint8Array | string) =>
+      (typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk))
+  ).toString('utf8');
 };
 
 /**

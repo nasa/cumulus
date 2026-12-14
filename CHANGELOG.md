@@ -38,6 +38,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **[#4690](https://github.com/nasa/cumulus/issues/4690)**
+  - Fixed `getObjectStreamContents` in `@cumulus/aws-client` to concatenate byte chunks via
+    `Buffer.concat` before UTF-8 decoding while preserving `getObjectStreamBuffers` stream
+    semantics, preventing silent `U+FFFD` corruption when multi-byte UTF-8 characters span
+    S3 HTTP stream chunk boundaries.
 - **CUMULUS-5994**
   - Bumped the root `tar` npm override from `^7.5.8` to `^8.0.5` to resolve high-severity node-tar
     advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
