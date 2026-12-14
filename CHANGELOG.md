@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **CUMULUS-5708**
+  - Added CODEOWNERS file to handle PR approval assignments based on teams
 - **CUMULUS-5824**
   - Added `preferred_maintenance_window` and `copy_tags_to_snapshot` variables to the
     `cumulus-rds-tf` module and the `example/rds-cluster-tf` deployment.
@@ -40,6 +42,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Bumped the root `tar` npm override from `^7.5.8` to `^8.0.5` to resolve high-severity node-tar
     advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
     audit to fail. `tar` is only a transitive dev/build dependency (via `lerna`).
+- **CUMULUS-6038**
+  - fixed an issue where we were duplicating build work in the 'deploy integration test stack' step
 - **CUMULUS-6049**
   - Added a default value for CUMULUS_BASE_IMAGE in bamboo/docker-compose.yml to fix CI Docker Compose failures.
   - Updated `jsonpath-plus` dependency to 11.3.0 to solve snyk vulnerabilities.
