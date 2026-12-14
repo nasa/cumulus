@@ -669,3 +669,15 @@ test.serial(
       { message: /Duplicate granule ID found for/ });
   }
 );
+
+test.serial('parsePdr accepts a CKSUM value of 0', async (t) => {
+  t.context.payload.input.pdr.name = 'MOD09GQ-with-zero-CKSUM-checksum.PDR';
+  await setUpTestPdrAndValidate(t).catch(t.fail);
+
+  const result = await parsePdr(t.context.payload);
+  await validateOutput(t, result).catch(t.fail);
+
+  const hdfFile = result.granules[0].files.find((file) => file.name === 'MOD09GQ.A2017224.h09v02.006.2017227165020.hdf');
+  t.is(hdfFile.checksumType, 'CKSUM');
+  t.is(hdfFile.checksum, 0);
+});

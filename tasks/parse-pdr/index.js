@@ -4,6 +4,7 @@
 
 const path = require('path');
 const get = require('lodash/get');
+const isNil = require('lodash/isNil');
 const isNumber = require('lodash/isNumber');
 const isString = require('lodash/isString');
 
@@ -88,9 +89,9 @@ const getItem = (spec, pdrName, name, must = true) => {
  */
 const validateChecksumInfo = (checksum, checksumType) => {
   // Make sure that both checksumType and checksum are set
-  if (checksum && !checksumType) throw new PDRParsingError('MISSING FILE_CKSUM_TYPE PARAMETER');
+  if (!isNil(checksum) && !checksumType) throw new PDRParsingError('MISSING FILE_CKSUM_TYPE PARAMETER');
   if (checksumType) {
-    if (!checksum) throw new PDRParsingError('MISSING FILE_CKSUM_VALUE PARAMETER');
+    if (isNil(checksum)) throw new PDRParsingError('MISSING FILE_CKSUM_VALUE PARAMETER');
 
     // Make sure that the checksumType is valid
     if (!supportedChecksumTypes.includes(checksumType)) {
@@ -154,7 +155,7 @@ const parseSpec = (pdrName, spec) => {
     type: pdrToCnmMap[fileType],
   };
 
-  if (checksum || checksumType) {
+  if (!isNil(checksum) || checksumType) {
     validateChecksumInfo(checksum, checksumType);
     parsedSpec.checksumType = checksumType;
     parsedSpec.checksum = checksum;

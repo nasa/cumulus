@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const flatten = require('lodash/flatten');
 const has = require('lodash/has');
+const isNil = require('lodash/isNil');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const S3 = require('@cumulus/aws-client/S3');
@@ -51,6 +52,8 @@ const { handleDuplicateFile } = require('@cumulus/ingest/granule');
 /**
  * @typedef {SyncGranuleFile & SyncGranuleFileChecksums} SyncGranuleFileWithChecksums
  */
+
+const isPresent = (value) => !isNil(value) && value !== '';
 
 const addChecksumToFile = async (providerClient, dataFile, checksumFile) => {
   if (dataFile.checksumType && dataFile.checksum) return dataFile;
@@ -385,7 +388,7 @@ class GranuleFetcher {
    * @memberof Granule
    */
   async verifyFile(file, bucket, key, options = {}) {
-    if (file.checksumType && file.checksum) {
+    if (file.checksumType && isPresent(file.checksum)) {
       await S3.validateS3ObjectChecksum({
         algorithm: file.checksumType,
         bucket,
@@ -400,7 +403,7 @@ class GranuleFetcher {
         } of type ${file.checksumType}.`
       );
     }
-    if (file.size) {
+    if (isPresent(file.size)) {
       const ingestedSize = await S3.getObjectSize({ s3: s3(), bucket, key });
       if (ingestedSize !== file.size) {
         throw new errors.UnexpectedFileSize(
@@ -507,7 +510,7 @@ class GranuleFetcher {
       fileName: path.basename(destinationKey),
       type: file.type,
       checksumType: file.checksumType,
-      checksum: file.checksum ? file.checksum.toString() : file.checksum,
+      checksum: isPresent(file.checksum) ? file.checksum.toString() : file.checksum,
     });
 
     // if (file.checksum) {

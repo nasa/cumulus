@@ -643,3 +643,51 @@ test('collectionNameFrom returns collectionVersion if granuleVersion is not defi
 test('collectionNameFrom throws an error if neither granuleVersion nor collection version is defined', (t) => {
   t.throws(() => collectionVersionFrom());
 });
+
+test('verifyFile rejects a file when expected cksum is 0 but actual cksum differs', async (t) => {
+  const { collectionConfig, internalBucket } = t.context;
+
+  const file = {
+    path: '',
+    name: 'zero-cksum.txt',
+    checksumType: 'cksum',
+    checksum: 0,
+  };
+
+  const Key = S3.s3Join(file.path, file.name);
+  await S3.s3PutObject({ Bucket: internalBucket, Key, Body: 'test-string' });
+
+  const testGranule = new GranuleFetcher({
+    collection: collectionConfig,
+    provider: { protocol: 's3', host: internalBucket },
+    fileStagingDir: 'file-staging',
+    duplicateHandling: 'replace',
+  });
+
+  await t.throwsAsync(() => testGranule.verifyFile(file, internalBucket, Key));
+});
+
+test('verifyFile rejects a file when expected size is 0 but the object is not empty', async (t) => {
+  const { collectionConfig, internalBucket } = t.context;
+
+  const file = {
+    path: '',
+    name: 'zero-size.txt',
+    size: 0,
+  };
+
+  const Key = S3.s3Join(file.path, file.name);
+  await S3.s3PutObject({ Bucket: internalBucket, Key, Body: 'test-string' });
+
+  const testGranule = new GranuleFetcher({
+    collection: collectionConfig,
+    provider: { protocol: 's3', host: internalBucket },
+    fileStagingDir: 'file-staging',
+    duplicateHandling: 'replace',
+  });
+
+  await t.throwsAsync(
+    () => testGranule.verifyFile(file, internalBucket, Key),
+    { instanceOf: errors.UnexpectedFileSize }
+  );
+});
