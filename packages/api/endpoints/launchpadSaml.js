@@ -80,7 +80,7 @@ const launchpadPublicCertificate = async (launchpadPublicMetadataPath) => {
   const metadata = await parseXmlString(launchpadMetatdataXML);
   // matches path such as ['ns1:KeyInfo'][0]['ns1:X509Data'][0]['ns1:X509Certificate']
   const searchPath = '$..[?(@path.endsWith("[\'X509Certificate\']") || @path.endsWith(":X509Certificate\']"))]';
-  const certificates = JSONPath(searchPath, metadata);
+  const certificates = JSONPath({ path: searchPath, json: metadata });
   if (certificates.length >= 1) return certificates.pop();
   throw new Error(
     `Failed to retrieve Launchpad metadata X509 Certificate from ${launchpadPublicMetadataPath}`
