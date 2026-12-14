@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **CUMULUS-5708**
+  - Added CODEOWNERS file to handle PR approval assignments based on teams
 - **CUMULUS-5824**
   - Added `preferred_maintenance_window` and `copy_tags_to_snapshot` variables to the
     `cumulus-rds-tf` module and the `example/rds-cluster-tf` deployment.
