@@ -61,20 +61,49 @@ resource "aws_lambda_function" "ec2_cleanup" {
   }
 }
 
-resource "aws_cloudwatch_event_rule" "daily_ec2_cleanup" {
+resource "aws_iam_role" "daily_ec2_cleanup_scheduler" {
+  name = "daily_ec2_cleanup_scheduler"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "daily_ec2_cleanup_scheduler" {
+  name = "daily_ec2_cleanup_invoke_lambda"
+  role = aws_iam_role.daily_ec2_cleanup_scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = aws_lambda_function.ec2_cleanup.arn
+      }
+    ]
+  })
+}
+
+resource "aws_scheduler_schedule" "daily_ec2_cleanup" {
   name                = "daily_ec2_cleanup"
   schedule_expression = "cron(* * * * ? *)"
-}
 
-resource "aws_cloudwatch_event_target" "daily_ec2_cleanup" {
-  target_id = "ec2_cleanup_lambda_target"
-  rule      = aws_cloudwatch_event_rule.daily_ec2_cleanup.name
-  arn       = aws_lambda_function.ec2_cleanup.arn
-}
+  flexible_time_window {
+    mode = "OFF"
+  }
 
-resource "aws_lambda_permission" "daily_ec2_cleanup" {
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.ec2_cleanup.arn
-  principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.daily_ec2_cleanup.arn
+  target {
+    arn      = aws_lambda_function.ec2_cleanup.arn
+    role_arn = aws_iam_role.daily_ec2_cleanup_scheduler.arn
+  }
 }
