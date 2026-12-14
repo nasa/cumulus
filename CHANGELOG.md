@@ -30,7 +30,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Added a default value for CUMULUS_BASE_IMAGE in bamboo/docker-compose.yml to fix CI Docker Compose failures.
   - Updated `jsonpath-plus` dependency to 11.3.0 to solve snyk vulnerabilities.
   - Updated `node-forge` dependency to 1.4.4 and removed it from audit allowlist.
-- **CUMULUS-XXXX**
+- **CUMULUS-1234**
   - Fixed `sync-granule` and `parse-pdr` treating a checksum or file size of `0` as missing.
     `verifyFile` now verifies a `cksum` of `0` and a size of `0`, and `parse-pdr` accepts
     `FILE_CKSUM_VALUE = 0` for `CKSUM`.
