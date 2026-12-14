@@ -1,7 +1,7 @@
 'use strict';
 
 const JWT = require('jsonwebtoken');
-const EarthdataLoginClient = require('packages/oauth-client/dist/EarthdataLoginClient.js');
+const EarthdataLoginClient = require('@cumulus/oauth-client');
 
 /**
   * retrieves user info object from Earthdata Login
