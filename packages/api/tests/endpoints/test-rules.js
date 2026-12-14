@@ -57,7 +57,7 @@ const {
   createRuleTestRecords,
   createSqsQueues,
 } = require('../../lib/testUtils');
-const { patch, post, put } = require('../../endpoints/rules');
+const { del, patch, post, put } = require('../../endpoints/rules');
 
 const rulesHelpers = require('../../lib/rulesHelpers');
 const AccessToken = require('../../models/access-tokens');
@@ -84,6 +84,32 @@ const { app } = require('../../app');
 const workflow = randomId('workflow-');
 
 const setBuildPayloadStub = () => sinon.stub(rulesHelpers, 'buildPayload').resolves({});
+
+const setupScheduledRule = (t) => {
+  process.env.invokeArn = 'arn:aws:lambda:us-east-1:000000000000:function:test-sfStarter';
+  process.env.schedulerRoleArn = 'arn:aws:iam::000000000000:role/test-scheduler-role';
+
+  const scheduledRule = fakeRuleFactoryV2({
+    state: 'ENABLED',
+    rule: {
+      type: 'scheduled',
+      value: 'rate(1 hour)',
+    },
+    collection: {
+      name: t.context.pgCollection.name,
+      version: t.context.pgCollection.version,
+    },
+    provider: t.context.pgProvider.name,
+    workflow,
+  });
+
+  t.teardown(async () => {
+    const deleteResponse = buildFakeExpressResponse();
+    await del({ params: { name: scheduledRule.name } }, deleteResponse);
+  });
+
+  return scheduledRule;
+};
 
 let jwtAuthToken;
 let accessTokenModel;
@@ -574,6 +600,24 @@ test('POST creates a rule', async (t) => {
   t.is(message, 'Record saved');
 });
 
+test.serial('post() creates scheduled rule with trigger information in PostgreSQL', async (t) => {
+  const scheduledRule = setupScheduledRule(t);
+
+  const response = buildFakeExpressResponse();
+  await post({ body: scheduledRule }, response);
+  t.true(response.send.calledOnce);
+
+  const pgRule = await t.context.rulePgModel
+    .get(t.context.testKnex, { name: scheduledRule.name });
+
+  t.like(pgRule, {
+    name: scheduledRule.name,
+    enabled: true,
+    type: 'scheduled',
+    value: scheduledRule.rule.value,
+  });
+});
+
 test.serial('post() creates SNS rule with trigger information in PostgreSQL', async (t) => {
   const {
     pgProvider,
@@ -1019,6 +1063,43 @@ test.serial('PATCH updates an existing rule', async (t) => {
       updated_at: actualPostgresRule.updated_at,
     }
   );
+});
+
+test.serial('patch() updates scheduled rule with new schedule expression and state in PostgreSQL', async (t) => {
+  const scheduledRule = setupScheduledRule(t);
+  const updatedSchedule = 'rate(1 day)';
+
+  const postResponse = buildFakeExpressResponse();
+  await post({ body: scheduledRule }, postResponse);
+  t.true(postResponse.send.calledOnce);
+
+  const patchRequest = {
+    params: {
+      name: scheduledRule.name,
+    },
+    body: {
+      name: scheduledRule.name,
+      state: 'DISABLED',
+      rule: {
+        type: 'scheduled',
+        value: updatedSchedule,
+      },
+    },
+  };
+
+  const patchResponse = buildFakeExpressResponse();
+  await patch(patchRequest, patchResponse);
+  t.true(patchResponse.send.calledOnce);
+
+  const pgRule = await t.context.rulePgModel
+    .get(t.context.testKnex, { name: scheduledRule.name });
+
+  t.like(pgRule, {
+    name: scheduledRule.name,
+    enabled: false,
+    type: 'scheduled',
+    value: updatedSchedule,
+  });
 });
 
 test.serial('PATCH nullifies expected fields for existing rule', async (t) => {
@@ -1492,6 +1573,54 @@ test.serial('PUT replaces an existing rule', async (t) => {
   );
 });
 
+test.serial('put() replaces an existing scheduled rule in PostgreSQL', async (t) => {
+  const scheduledRule = setupScheduledRule(t);
+  const updatedSchedule = 'rate(1 day)';
+
+  const postResponse = buildFakeExpressResponse();
+  await post({ body: scheduledRule }, postResponse);
+  t.true(postResponse.send.calledOnce);
+
+  const originalPgRule = await t.context.rulePgModel
+    .get(t.context.testKnex, { name: scheduledRule.name });
+  t.truthy(originalPgRule.provider_cumulus_id);
+  t.truthy(originalPgRule.collection_cumulus_id);
+
+  const removedFields = ['queueUrl', 'provider', 'collection'];
+  const updateRule = {
+    ...omit(scheduledRule, removedFields),
+    state: 'DISABLED',
+    rule: {
+      type: 'scheduled',
+      value: updatedSchedule,
+    },
+  };
+
+  const putRequest = {
+    params: {
+      name: scheduledRule.name,
+    },
+    body: updateRule,
+  };
+
+  const putResponse = buildFakeExpressResponse();
+  await put(putRequest, putResponse);
+  t.true(putResponse.send.calledOnce);
+
+  const pgRule = await t.context.rulePgModel
+    .get(t.context.testKnex, { name: scheduledRule.name });
+
+  t.like(pgRule, {
+    name: scheduledRule.name,
+    enabled: false,
+    type: 'scheduled',
+    value: updatedSchedule,
+    provider_cumulus_id: null,
+    collection_cumulus_id: null,
+    queue_url: null,
+  });
+});
+
 test.serial('PUT removes existing fields if not specified or set to null', async (t) => {
   const {
     rulePgModel,
@@ -1957,6 +2086,27 @@ test('DELETE deletes a rule', async (t) => {
 
   t.is(dbRecords.length, 0);
   t.is(message, 'Record deleted');
+});
+
+test.serial('del() deletes a scheduled rule from PostgreSQL', async (t) => {
+  const scheduledRule = setupScheduledRule(t);
+
+  const postResponse = buildFakeExpressResponse();
+  await post({ body: scheduledRule }, postResponse);
+  t.true(postResponse.send.calledOnce);
+
+  const existingPgRule = await t.context.rulePgModel
+    .get(t.context.testKnex, { name: scheduledRule.name });
+  t.is(existingPgRule.name, scheduledRule.name);
+
+  const deleteResponse = buildFakeExpressResponse();
+  await del({ params: { name: scheduledRule.name } }, deleteResponse);
+  t.true(deleteResponse.send.calledOnce);
+
+  await t.throwsAsync(
+    t.context.rulePgModel.get(t.context.testKnex, { name: scheduledRule.name }),
+    { name: 'RecordDoesNotExist' }
+  );
 });
 
 // A kinesis rule migrated from another Cumulus deployment can reference event source

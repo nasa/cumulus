@@ -6,7 +6,7 @@ import { getServiceIdentifer } from './utils';
 
 export const inTestMode = () => process.env.NODE_ENV === 'test';
 
-// From https://github.com/localstack/localstack/blob/master/README.md
+// From https://ministack.org/docs/configuration#docker-compose
 const localStackPorts = {
   APIGatewayClient: 4566,
   AthenaClient: 4566,
@@ -26,6 +26,7 @@ const localStackPorts = {
   redshift: 4566,
   route53: 4566,
   S3: 4566,
+  Scheduler: 4566,
   SecretsManager: 4566,
   ses: 4566,
   SFN: 4566,
