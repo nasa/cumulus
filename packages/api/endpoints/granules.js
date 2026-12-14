@@ -493,10 +493,7 @@ const _handleUpdateAction = async (
       const result = await republishGranuleToCmrMethod({
         apiGranule,
         knex,
-        // Optional request body fields, mirroring the task's config/input
         cmrRevisionId: body.cmrRevisionId,
-        // Prefer an explicit override, then the collection's provider (if your
-        // schema has cmr_provider, as bulkChangeCollection assumes), then env
         cmrProvider: body.cmrProvider ?? pgCollection.cmr_provider,
         s3Concurrency: body.s3Concurrency,
         cmrConcurrency: body.concurrency,

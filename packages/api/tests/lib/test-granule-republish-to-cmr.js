@@ -27,7 +27,7 @@ const cmrFileKey = `${granuleId}.cmr.xml`;
 const conceptId = 'G1222482316-CUMULUS';
 const expectedUatLink = `https://cmr.uat.earthdata.nasa.gov/search/concepts/${conceptId}.echo10`;
 
-// What a stubbed publish2CMR returns (same shape as the real function)
+// What a stubbed publish2CMR returns (same shape as the task)
 const fakePublishResult = {
   granuleId,
   conceptId,
@@ -54,7 +54,7 @@ const buildApiGranule = (t, overrides = {}) => ({
 });
 
 /**
- * Build fresh injectable stubs for each test (keeps concurrent tests isolated)
+ * Build new stubs for each test
  */
 const buildStubs = () => ({
   getCmrSettingsMethod: sinon.stub().resolves(fakeCmrSettings),
@@ -64,7 +64,6 @@ const buildStubs = () => ({
 });
 
 test.before(async (t) => {
-  // Bucket holding the real echo10 metadata file
   t.context.bucket = randomString();
   await createBucket(t.context.bucket);
   await s3PutObject({
@@ -73,14 +72,12 @@ test.before(async (t) => {
     Body: fs.createReadStream(path.join(dataDir, 'meta.xml')),
   });
 
-  // CMR password secret, used only by the real getCmrSettings in integration tests
   t.context.cmrPasswordSecretName = randomString();
   await awsServices.secretsManager().createSecret({
     Name: t.context.cmrPasswordSecretName,
     SecretString: randomString(),
   });
 
-  // Env vars getCmrSettings() reads when called without a config object
   t.context.originalEnv = { ...process.env };
   process.env.CMR_ENVIRONMENT = 'UAT';
   process.env.cmr_provider = 'CUMULUS';
@@ -117,7 +114,7 @@ test('republishGranuleToCmr publishes an unpublished granule without removing it
   t.true(stubs.removeFromCMRMethod.notCalled);
   t.true(stubs.publish2CMRMethod.calledOnce);
 
-  // publish2CMR receives the CMR file object with parsed metadata from S3
+  // publish2CMR gets the CMR file object with parsed metadata from S3
   const [cmrFileArg, settingsArg] = stubs.publish2CMRMethod.firstCall.args;
   t.is(cmrFileArg.granuleId, granuleId);
   t.is(cmrFileArg.key, cmrFileKey);
@@ -178,7 +175,6 @@ test('republishGranuleToCmr throws CMRMetaFileNotFound and makes no CMR or DB ca
     }
   );
 
-  // A published granule must not be removed if it cannot be republished
   t.true(stubs.removeFromCMRMethod.notCalled);
   t.true(stubs.publish2CMRMethod.notCalled);
   t.true(stubs.updateGranuleFromApiMethod.notCalled);
@@ -188,7 +184,7 @@ test('republishGranuleToCmr does not remove the granule from CMR if the metadata
   const stubs = buildStubs();
   const apiGranule = buildApiGranule(t, { published: true, cmrLink: 'https://old-link' });
 
-  // Simulate an S3 read failure (e.g. PreconditionFailed / NoSuchKey), as the task tests do
+  // S3 read failure to mimic what the task tests do for testing the endpoint
   const errorSelector = { code: 'PreconditionFailed', statusCode: 412 };
   const { republishGranuleToCmr: republishWithBadS3 } = proxyquire(
     '../../lib/granule-republish-to-cmr',
@@ -223,7 +219,6 @@ test('republishGranuleToCmr marks the granule unpublished and rethrows if publis
   );
 
   t.true(stubs.removeFromCMRMethod.calledOnce);
-  // The DB record now matches CMR (removed, not republished)
   t.true(stubs.updateGranuleFromApiMethod.calledOnce);
   t.like(stubs.updateGranuleFromApiMethod.firstCall.args[0], {
     granuleId,
@@ -294,11 +289,6 @@ test('republishGranuleToCmr passes cmrRevisionId to publish2CMR', async (t) => {
 
   t.is(stubs.publish2CMRMethod.firstCall.args[2], '42');
 });
-
-// ---------------------------------------------------------------------------
-// Integration tests (real getCmrSettings/publish2CMR/removeFromCMR,
-// CMR client stubbed). Serial because they stub the shared CMR prototype.
-// ---------------------------------------------------------------------------
 
 test.serial('republishGranuleToCmr republishes through the real cmrjs functions', async (t) => {
   const ingestStub = sinon.stub(cmrClient.CMR.prototype, 'ingestGranule')

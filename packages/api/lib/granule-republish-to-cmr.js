@@ -15,8 +15,7 @@ const { updateGranuleFromApi } = require('./writeRecords/write-granules');
 
 const log = new Logger({ sender: '@cumulus/api/lib/granule-republish-to-cmr' });
 
-// NOTE: Mirrors the republish flow in tasks/post-to-cmr/index.js.
-// Keep the CMR file selection and "is published" condition in sync.
+// NOTE: Mirrors the republish flow in tasks/post-to-cmr/index.js. but for an endpoint
 
 /**
  * Validate that the granule has at least one CMR metadata file
@@ -47,7 +46,6 @@ async function _addMetadataObjects(cmrFiles, s3Concurrency) {
     cmrFiles,
     async (cmrFile) => ({
       ...cmrFile,
-      // etag is normally undefined here, so the latest S3 object version is read
       metadataObject: await metadataObjectFromCMRFile(
         getS3UrlOfFile(cmrFile),
         cmrFile.etag
@@ -107,31 +105,22 @@ async function republishGranuleToCmr({
     updatedAt: Date.now(),
     ...fields,
   });
-
-  // With no args, getCmrSettings reads the CMR/Launchpad settings from the API
-  // Lambda env vars (cmr_client_id, cmr_username, cmr_password_secret_name,
-  // cmr_provider, cmr_oauth_provider, launchpad_*). Only provider is overridden.
   const cmrSettings = await getCmrSettingsMethod(
     cmrProvider ? { provider: cmrProvider } : {}
   );
 
-  // 1. Find the CMR metadata file(s) for the granule and validate they exist
   const cmrFiles = granulesToCmrFileObjects([apiGranule]);
   _checkForMetadata(apiGranule, cmrFiles);
 
-  // 2. Read metadata from S3 BEFORE touching CMR, so a missing or unreadable
-  //    metadata file does not leave the granule removed from CMR
   const updatedCmrFiles = await _addMetadataObjects(cmrFiles, s3Concurrency);
 
-  // 3. If the granule is currently published, remove it from CMR first
-  //    (same condition the task uses in removeGranuleFromCmr)
+  // If the granule is currently published, remove it from CMR first
   const wasPublished = apiGranule.published || !!apiGranule.cmrLink;
   if (wasPublished) {
     log.info(`Removing granule ${granuleId} from CMR for republishing`);
     await removeFromCMRMethod(granuleId, cmrSettings);
   }
 
-  // 4. Publish all metadata files to CMR
   let results;
   try {
     results = await pMap(
@@ -140,8 +129,7 @@ async function republishGranuleToCmr({
       { concurrency: cmrConcurrency }
     );
   } catch (error) {
-    // Removal succeeded but publish failed: mark the record unpublished so
-    // the database matches CMR, then rethrow the original error
+    // Removal succeeded but publish failed: mark the record unpublished so DB matches CMR
     if (wasPublished) {
       log.error(`Republish of ${granuleId} failed after CMR removal; marking unpublished`, error);
       await updateGranuleFromApiMethod(
@@ -152,10 +140,8 @@ async function republishGranuleToCmr({
     throw error;
   }
 
-  // Each granule should yield one publish result; use the one for this granule
   const result = results.find((r) => r.granuleId === granuleId) || results[0];
 
-  // 5. Persist the new CMR state (partial update, same as the PATCH body flow)
   await updateGranuleFromApiMethod(
     buildUpdate({ published: true, cmrLink: result.link }),
     knex

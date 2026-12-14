@@ -60,12 +60,10 @@ process.env.TOKEN_SECRET = randomId('secret');
 process.env.backgroundQueueUrl = randomId('backgroundQueueUrl');
 process.env.CMR_ENVIRONMENT = 'UAT';
 
-// import the express app after setting the env variables
 const { app } = require('../../../app');
 
 /**
- * Create a granule (plus file records) for a single test.
- * The cumulus_id is stored on t.context so afterEach can clean up.
+ * Create a granule and files for testing
  */
 async function createGranule(t, { published = false, cmrLink = null, includeCmrFile = true } = {}) {
   const { knex, granulePgModel, filePgModel, collectionCumulusId, cmrBucket } = t.context;
@@ -73,7 +71,6 @@ async function createGranule(t, { published = false, cmrLink = null, includeCmrF
   const [pgGranule] = await granulePgModel.create(knex, fakeGranuleRecordFactory({
     granule_id: granuleId,
     collection_cumulus_id: collectionCumulusId,
-    // Required by the granule write path on every update
     producer_granule_id: granuleId,
     status: 'completed',
     published,
@@ -161,7 +158,6 @@ test.before(async (t) => {
     PG_DATABASE: testDbName,
   };
 
-  // updateGranuleFromApi publishes granule SNS messages
   const { TopicArn } = await createSnsTopic(randomString());
   process.env.granule_sns_topic_arn = TopicArn;
 
@@ -181,7 +177,6 @@ test.before(async (t) => {
     Body: fs.createReadStream(path.join(dataDir, 'meta.xml')),
   });
 
-  // CMR credentials read by getCmrSettings() inside the API
   t.context.cmrPasswordSecretName = randomString();
   await awsServices.secretsManager().createSecret({
     Name: t.context.cmrPasswordSecretName,
@@ -193,7 +188,6 @@ test.before(async (t) => {
   process.env.cmr_oauth_provider = 'earthdata';
   process.env.cmr_password_secret_name = t.context.cmrPasswordSecretName;
 
-  // Auth
   const username = randomString();
   await setAuthorizedOAuthUsers([username]);
   accessTokenModel = new models.AccessToken();
@@ -206,7 +200,6 @@ test.before(async (t) => {
   t.context.collectionPgModel = new CollectionPgModel();
   t.context.filePgModel = new FilePgModel();
 
-  // Collection
   t.context.collection = fakeCollectionRecordFactory({ files: [] });
   t.context.collectionId = constructCollectionId(
     t.context.collection.name,
@@ -269,7 +262,6 @@ test.serial('PATCH /granules/:collectionId/:granuleId with republishToCmr publis
   const pgGranule = await getPgGranule(t);
   t.true(pgGranule.published);
   t.is(pgGranule.cmr_link, expectedUatLink);
-  // The partial update must not clear or change producerGranuleId
   t.is(pgGranule.producer_granule_id, granuleId);
 });
 
@@ -307,7 +299,6 @@ test.serial('PATCH with republishToCmr accepts optional body fields such as cmrR
   await createGranule(t, { published: true, cmrLink: 'https://old-cmr-link' });
   const { ingestStub, deleteStub } = stubCmrSuccess(t);
 
-  // Same route as the other tests; optional fields ride along in the PATCH body
   const response = await patchRepublish(
     `/granules/${t.context.collectionId}/${granuleId}`,
     { cmrRevisionId: '5' }
@@ -318,7 +309,6 @@ test.serial('PATCH with republishToCmr accepts optional body fields such as cmrR
   t.true(deleteStub.calledOnce);
   t.true(ingestStub.calledOnce);
 
-  // Loose check: the revision id should appear somewhere in the ingest call args
   t.true(
     JSON.stringify(ingestStub.firstCall.args).includes('5'),
     'cmrRevisionId should be passed through to the CMR ingest call'
@@ -372,7 +362,6 @@ test.serial('PATCH with republishToCmr marks the granule unpublished when CMR in
 
   const response = await patchRepublish(`/granules/${t.context.collectionId}/${granuleId}`);
 
-  // The app's default error handler returns 400 with the original error name
   t.is(response.status, 502);
   t.true(response.body.message.includes('CMR request failed'));
   t.true(deleteStub.calledOnce);
@@ -381,7 +370,6 @@ test.serial('PATCH with republishToCmr marks the granule unpublished when CMR in
   const pgGranule = await getPgGranule(t);
   t.false(pgGranule.published);
   t.falsy(pgGranule.cmr_link);
-  // The rollback write must keep the required fields intact
   t.is(pgGranule.producer_granule_id, granuleId);
   t.is(pgGranule.status, 'completed');
 });
@@ -394,11 +382,9 @@ test.serial('PATCH with republishToCmr does not publish or modify the granule wh
 
   const response = await patchRepublish(`/granules/${t.context.collectionId}/${granuleId}`);
 
-  // The app's default error handler returns 400 with the original error name
   t.true(response.body.message.includes('CMR request failed'));
   t.true(ingestStub.notCalled);
 
-  // Nothing changed: still published with the old link
   const pgGranule = await getPgGranule(t);
   t.true(pgGranule.published);
   t.is(pgGranule.cmr_link, 'https://old-cmr-link');
@@ -449,7 +435,6 @@ test.serial('patch() passes request body options through to republishGranuleToCm
   const args = republishStub.firstCall.args[0];
   t.is(args.apiGranule.granuleId, granuleId);
   t.is(args.apiGranule.collectionId, t.context.collectionId);
-  // The translated granule must carry producerGranuleId for the DB update
   t.is(args.apiGranule.producerGranuleId, granuleId);
   t.true(Array.isArray(args.apiGranule.files));
   t.is(args.knex, t.context.knex);
@@ -478,8 +463,6 @@ test.serial('patch() falls back to the collection cmr_provider when no cmrProvid
 
   await granuleFunctions.patch(req, buildResponse());
 
-  // Will be undefined if your collection schema has no cmr_provider column,
-  // in which case getCmrSettings falls back to the cmr_provider env var
   t.is(republishStub.firstCall.args[0].cmrProvider, t.context.pgCollection.cmr_provider);
 });
 
@@ -524,7 +507,6 @@ test.serial('patch() returns badGateway when republishGranuleToCmr throws CMRInt
 
 test.serial('patch() rethrows unexpected errors from republishGranuleToCmr', async (t) => {
   await createGranule(t);
-  // Not a CMR error and not CMRMetaFileNotFound, so it should be rethrown
   const republishStub = sinon.stub().rejects(new Error('something unexpected'));
 
   const req = {
