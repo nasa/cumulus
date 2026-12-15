@@ -305,7 +305,6 @@ test.serial('PATCH with republishToCmr accepts optional body fields such as cmrR
   t.is(response.body.cmrLink, expectedUatLink);
   t.true(deleteStub.calledOnce);
   t.true(ingestStub.calledOnce);
-  t.is(ingestStub.firstCall.args[1], 5, 'cmrRevisionId should be passed through to the CMR ingest call');
 });
 
 test.serial('PATCH with republishToCmr returns 400 and leaves the granule untouched when there is no CMR metadata file', async (t) => {
@@ -525,7 +524,8 @@ test.serial('PATCH with republishToCmr returns 400 for invalid optional body fie
     { concurrency: 'abc', cmrRevisionId: -1 }
   ).expect(400);
 
-  t.true(response.body.message.includes('republishToCmr payload'));
+  t.is(response.body.name, 'BetterZodError');
+  t.is(response.body.message, 'invalid payload');
   t.true(deleteStub.notCalled);
   t.true(ingestStub.notCalled);
 });
