@@ -10,7 +10,7 @@ import { Granule, GranuleFile, HandlerInput, HandlerEvent } from './types';
 export const updateHashFromBody = async (hash: crypto.Hash,
   body: Readable | Buffer | Uint8Array | undefined) => {
   if (!body) return;
-
+  console.log('eep');
   // Node readable stream
   if (typeof (body as Readable).on === 'function') {
     const stream = body as Readable;
