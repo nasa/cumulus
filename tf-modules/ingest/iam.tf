@@ -92,3 +92,41 @@ resource "aws_iam_role_policy" "step" {
   role   = aws_iam_role.step.id
   policy = data.aws_iam_policy_document.step_policy.json
 }
+
+resource "aws_iam_role" "scheduler" {
+  name = "${var.prefix}-cumulus-ingest-scheduler"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy" "scheduler" {
+  name = "${var.prefix}-cumulus-ingest-scheduler"
+  role = aws_iam_role.scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = "lambda:InvokeFunction"
+        Resource = [
+          aws_lambda_function.sqs2sfThrottle.arn,
+          aws_lambda_function.sqs_message_consumer.arn,
+        ]
+      }
+    ]
+  })
+}
