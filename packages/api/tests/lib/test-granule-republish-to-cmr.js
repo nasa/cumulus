@@ -18,7 +18,6 @@ const { CMRMetaFileNotFound, CMRInternalError } = require('@cumulus/errors');
 
 const { republishGranuleToCmr } = require('../../lib/granule-republish-to-cmr');
 
-// Shared test data copied from the post-to-cmr task
 const dataDir = path.join(__dirname, '..', 'data');
 const payload = JSON.parse(fs.readFileSync(path.join(dataDir, 'payload.json'), 'utf8'));
 const granuleId = payload.input.granules[0].granuleId;
@@ -27,7 +26,6 @@ const cmrFileKey = `${granuleId}.cmr.xml`;
 const conceptId = 'G1222482316-CUMULUS';
 const expectedUatLink = `https://cmr.uat.earthdata.nasa.gov/search/concepts/${conceptId}.echo10`;
 
-// What a stubbed publish2CMR returns (same shape as the task)
 const fakePublishResult = {
   granuleId,
   conceptId,
@@ -38,7 +36,7 @@ const fakeCmrSettings = { provider: 'CUMULUS', clientId: 'test', username: 'u', 
 const fakeKnex = { fake: 'knex' };
 
 /**
- * Build an API granule whose files point at the test bucket
+ * Builds an API granule whose files point at the test bucket
  */
 const buildApiGranule = (t, overrides = {}) => ({
   granuleId,
@@ -54,7 +52,7 @@ const buildApiGranule = (t, overrides = {}) => ({
 });
 
 /**
- * Build new stubs for each test
+ * Builds new stubs for each test
  */
 const buildStubs = () => ({
   getCmrSettingsMethod: sinon.stub().resolves(fakeCmrSettings),
@@ -114,7 +112,6 @@ test('republishGranuleToCmr publishes an unpublished granule without removing it
   t.true(stubs.removeFromCMRMethod.notCalled);
   t.true(stubs.publish2CMRMethod.calledOnce);
 
-  // publish2CMR gets the CMR file object with parsed metadata from S3
   const [cmrFileArg, settingsArg] = stubs.publish2CMRMethod.firstCall.args;
   t.is(cmrFileArg.granuleId, granuleId);
   t.is(cmrFileArg.key, cmrFileKey);

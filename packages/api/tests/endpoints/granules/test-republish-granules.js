@@ -39,9 +39,6 @@ const {
 } = require('../../../lib/testUtils');
 
 const testDbName = `granules_republish_${cryptoRandomString({ length: 10 })}`;
-
-// Shared test data copied from the post-to-cmr task
-// __dirname = packages/api/tests/endpoints/granules -> packages/api/tests/data
 const dataDir = path.join(__dirname, '..', '..', 'data');
 const payload = JSON.parse(fs.readFileSync(path.join(dataDir, 'payload.json'), 'utf8'));
 const granuleId = payload.input.granules[0].granuleId;
@@ -102,7 +99,7 @@ async function createGranule(t, { published = false, cmrLink = null, includeCmrF
 }
 
 /**
- * Stub the CMR client so ingest and delete succeed (as in the task tests)
+ * Stubs the CMR client so ingest and delete succeed
  */
 function stubCmrSuccess(t) {
   const { sandbox } = t.context;
@@ -114,7 +111,7 @@ function stubCmrSuccess(t) {
 }
 
 /**
- * Fetch the current DB record for the test granule
+ * Fetches the current DB record for the test granule
  */
 const getPgGranule = (t) => t.context.granulePgModel.get(t.context.knex, {
   granule_id: granuleId,
@@ -122,7 +119,7 @@ const getPgGranule = (t) => t.context.granulePgModel.get(t.context.knex, {
 });
 
 /**
- * Minimal fake express response for direct handler calls
+ * Fakes the express response for direct handler calls
  */
 function buildResponse() {
   const res = {
@@ -140,7 +137,7 @@ function buildResponse() {
 }
 
 /**
- * Build a PATCH request with the republishToCmr action
+ * Builds a PATCH request with the republishToCmr action
  */
 const patchRepublish = (url, body = {}) => request(app)
   .patch(url)

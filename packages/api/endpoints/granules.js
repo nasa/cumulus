@@ -396,7 +396,6 @@ const _handleUpdateAction = async (
     reingestHandler = reingestGranule,
     updateGranuleStatusToQueuedMethod = updateGranuleStatusToQueued,
     getFilesExistingAtLocationMethod = getFilesExistingAtLocation,
-    // Injectable for unit tests
     republishGranuleToCmrMethod = republishGranuleToCmr,
   } = req.testContext || {};
 
@@ -505,11 +504,9 @@ const _handleUpdateAction = async (
         status: 'SUCCESS',
       });
     } catch (error) {
-      // Missing metadata file is a client-side or data problem: return 400, not 500
       if (error instanceof CMRMetaFileNotFound) {
         return res.boom.badRequest(`Cannot republish granule: ${error.message}`);
       }
-      // Upstream CMR failure: report as 502 rather than a client error
       if (error instanceof CMRInternalError) {
         return res.boom.badGateway(`CMR request failed while republishing granule ${granuleId}`);
       }

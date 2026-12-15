@@ -34,7 +34,7 @@ function _checkForMetadata(apiGranule, cmrFiles) {
 }
 
 /**
- * Attach the parsed CMR metadata object (read from S3) to each CMR file object
+ * Attach the parsed CMR metadata object to each CMR file object
  * (mirrors addMetadataObjects in the post-to-cmr task)
  *
  * @param {Array<Object>} cmrFiles - CMR file objects
@@ -57,15 +57,13 @@ async function _addMetadataObjects(cmrFiles, s3Concurrency) {
 
 /**
  * Republish a single granule to CMR, the same way post-to-cmr does when
- * `republish: true`, then persist the new CMR state to the granule record.
+ * `republish: true`
  *
  * @param {Object} params
- * @param {Object} params.apiGranule - translated API granule (must include files
- *   and producerGranuleId)
+ * @param {Object} params.apiGranule - translated API granule
  * @param {Object} params.knex - knex client
  * @param {string} [params.cmrRevisionId] - optional CMR revision id
- * @param {string} [params.cmrProvider] - optional CMR provider override;
- *   otherwise env var `cmr_provider` is used by getCmrSettings
+ * @param {string} [params.cmrProvider] - optional CMR provider override
  * @param {number} [params.s3Concurrency=10] - concurrent S3 metadata reads
  * @param {number} [params.cmrConcurrency=5] - concurrent CMR publish requests
  * @param {Function} [params.updateGranuleFromApiMethod] - injectable for tests
@@ -89,14 +87,6 @@ async function republishGranuleToCmr({
 }) {
   const { granuleId, collectionId, producerGranuleId, status } = apiGranule;
 
-  /**
-   * Build a partial granule update. The granule write path validates
-   * producerGranuleId on every write (not just creates), so it is always
-   * passed through along with the record identifiers.
-   *
-   * @param {Object} fields - CMR-related fields to update
-   * @returns {Object} partial API granule for updateGranuleFromApi
-   */
   const buildUpdate = (fields) => ({
     granuleId,
     collectionId,
@@ -117,9 +107,10 @@ async function republishGranuleToCmr({
   // If the granule is currently published, remove it from CMR first
   const wasPublished = apiGranule.published || !!apiGranule.cmrLink;
   if (wasPublished) {
-    log.info(`Removing granule ${granuleId} from CMR for republishing`);
     await removeFromCMRMethod(granuleId, cmrSettings);
   }
+
+  // granules.forEach((granule) => addEtagsToFileObjects(granule, etags));
 
   let results;
   try {
