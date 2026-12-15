@@ -17,20 +17,6 @@ else
 fi
 
 DATA_PERSISTENCE_KEY="$DEPLOYMENT/data-persistence/terraform.tfstate"
-cd data-persistence-tf
-# Ensure remote state is configured for the deployment
-echo "terraform {
-  backend \"s3\" {
-    bucket = \"$TFSTATE_BUCKET\"
-    key    = \"$DATA_PERSISTENCE_KEY\"
-    region = \"$AWS_REGION\"
-    dynamodb_table = \"$TFSTATE_LOCK_TABLE\"
-  }
-}" >> ci_backend.tf
-
-# Initialize deployment
-../terraform init \
-  -input=false
 
 if [[ $NGAP_ENV = "SIT" ]]; then
   BASE_VAR_FILE="sit.tfvars"
@@ -42,21 +28,7 @@ else
   ROLE_BOUNDARY=NGAPShNonProdRoleBoundary
 fi
 
-# Deploy data-persistence-tf via terraform
-echo "Deploying Cumulus data-persistence module to $DEPLOYMENT"
-../terraform apply \
-  -auto-approve \
-  -input=false \
-  -var-file="../deployments/data-persistence/$BASE_VAR_FILE" \
-  -var-file="../deployments/data-persistence/$DEPLOYMENT.tfvars" \
-  -var "aws_region=$AWS_REGION" \
-  -var "subnet_ids=[\"$AWS_SUBNET\"]" \
-  -var "vpc_id=$VPC_ID" \
-  -var "rds_admin_access_secret_arn=$RDS_ADMIN_ACCESS_SECRET_ARN" \
-  -var "rds_security_group=$RDS_SECURITY_GROUP" \
-  -var "permissions_boundary_arn=arn:aws:iam::$AWS_ACCOUNT_ID:policy/$ROLE_BOUNDARY"
-
-cd ../cumulus-tf
+cd cumulus-tf
 # Ensure remote state is configured for the deployment
 echo "terraform {
   backend \"s3\" {
@@ -151,9 +123,8 @@ echo "Deploy Iceberg API: ${DEPLOY_ICEBERG_API}"
 echo "Using Iceberg API image version ${ICEBERG_IMAGE_VERSION}"
 echo "Using Iceberg API image repository URL ${ICEBERG_IMAGE_REPOSITORY_URL}"
 
-# Deploy cumulus-tf via terraform
-echo "Deploying Cumulus example to $DEPLOYMENT"
-../terraform apply \
+echo "Destroying Cumulus example in $DEPLOYMENT"
+../terraform destroy \
   -auto-approve \
   -input=false \
   -var-file="../deployments/cumulus/$BASE_VAR_FILE" \
@@ -183,3 +154,31 @@ echo "Deploying Cumulus example to $DEPLOYMENT"
   -var "cumulus_iceberg_api_image_version=$ICEBERG_IMAGE_VERSION" \
   -var "cumulus_iceberg_api_image_repository_url=$ICEBERG_IMAGE_REPOSITORY_URL" \
   -var "deploy_iceberg_api=$DEPLOY_ICEBERG_API"
+
+cd ../data-persistence-tf
+# Ensure remote state is configured for the deployment
+echo "terraform {
+  backend \"s3\" {
+    bucket = \"$TFSTATE_BUCKET\"
+    key    = \"$DATA_PERSISTENCE_KEY\"
+    region = \"$AWS_REGION\"
+    dynamodb_table = \"$TFSTATE_LOCK_TABLE\"
+  }
+}" >> ci_backend.tf
+
+# Initialize deployment
+../terraform init \
+  -input=false
+
+echo "Destroying Cumulus data-persistence module in $DEPLOYMENT"
+../terraform destroy \
+  -auto-approve \
+  -input=false \
+  -var-file="../deployments/data-persistence/$BASE_VAR_FILE" \
+  -var-file="../deployments/data-persistence/$DEPLOYMENT.tfvars" \
+  -var "aws_region=$AWS_REGION" \
+  -var "subnet_ids=[\"$AWS_SUBNET\"]" \
+  -var "vpc_id=$VPC_ID" \
+  -var "rds_admin_access_secret_arn=$RDS_ADMIN_ACCESS_SECRET_ARN" \
+  -var "rds_security_group=$RDS_SECURITY_GROUP" \
+  -var "permissions_boundary_arn=arn:aws:iam::$AWS_ACCOUNT_ID:policy/$ROLE_BOUNDARY"
