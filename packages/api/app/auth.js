@@ -35,7 +35,7 @@ async function ensureAuthorized(req, res, next) {
   if (process.env.auth_mode === 'private') {
     return next();
   }
-
+  console.log('nonsense');
   if (launchpadProtectedAuth()) {
     return ensureLaunchpadAPIAuthorized(req, res, next);
   }
