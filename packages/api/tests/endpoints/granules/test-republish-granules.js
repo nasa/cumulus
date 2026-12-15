@@ -298,18 +298,14 @@ test.serial('PATCH with republishToCmr accepts optional body fields such as cmrR
 
   const response = await patchRepublish(
     `/granules/${t.context.collectionId}/${granuleId}`,
-    { cmrRevisionId: '5' }
+    { cmrRevisionId: 5 }
   ).expect(200);
 
   t.is(response.body.action, 'republishToCmr');
   t.is(response.body.cmrLink, expectedUatLink);
   t.true(deleteStub.calledOnce);
   t.true(ingestStub.calledOnce);
-
-  t.true(
-    JSON.stringify(ingestStub.firstCall.args).includes('5'),
-    'cmrRevisionId should be passed through to the CMR ingest call'
-  );
+  t.is(ingestStub.firstCall.args[1], 5, 'cmrRevisionId should be passed through to the CMR ingest call');
 });
 
 test.serial('PATCH with republishToCmr returns 400 and leaves the granule untouched when there is no CMR metadata file', async (t) => {
@@ -379,6 +375,7 @@ test.serial('PATCH with republishToCmr does not publish or modify the granule wh
 
   const response = await patchRepublish(`/granules/${t.context.collectionId}/${granuleId}`);
 
+  t.is(response.status, 502);
   t.true(response.body.message.includes('CMR request failed'));
   t.true(ingestStub.notCalled);
 
@@ -417,7 +414,7 @@ test.serial('patch() passes request body options through to republishGranuleToCm
     params: { collectionId: t.context.collectionId, granuleId },
     body: {
       action: 'republishToCmr',
-      cmrRevisionId: '7',
+      cmrRevisionId: 7,
       cmrProvider: 'OVERRIDE_PROVIDER',
       s3Concurrency: 3,
       concurrency: 4,
@@ -435,7 +432,7 @@ test.serial('patch() passes request body options through to republishGranuleToCm
   t.is(args.apiGranule.producerGranuleId, granuleId);
   t.true(Array.isArray(args.apiGranule.files));
   t.is(args.knex, t.context.knex);
-  t.is(args.cmrRevisionId, '7');
+  t.is(args.cmrRevisionId, 7);
   t.is(args.cmrProvider, 'OVERRIDE_PROVIDER');
   t.is(args.s3Concurrency, 3);
   t.is(args.cmrConcurrency, 4);
@@ -517,4 +514,18 @@ test.serial('patch() rethrows unexpected errors from republishGranuleToCmr', asy
   t.true(res.send.notCalled);
   t.true(res.boom.badRequest.notCalled);
   t.true(res.boom.badGateway.notCalled);
+});
+
+test.serial('PATCH with republishToCmr returns 400 for invalid optional body fields', async (t) => {
+  await createGranule(t);
+  const { ingestStub, deleteStub } = stubCmrSuccess(t);
+
+  const response = await patchRepublish(
+    `/granules/${t.context.collectionId}/${granuleId}`,
+    { concurrency: 'abc', cmrRevisionId: -1 }
+  ).expect(400);
+
+  t.true(response.body.message.includes('republishToCmr payload'));
+  t.true(deleteStub.notCalled);
+  t.true(ingestStub.notCalled);
 });

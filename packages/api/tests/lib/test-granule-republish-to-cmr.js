@@ -280,11 +280,11 @@ test('republishGranuleToCmr passes cmrRevisionId to publish2CMR', async (t) => {
   await republishGranuleToCmr({
     apiGranule: buildApiGranule(t),
     knex: fakeKnex,
-    cmrRevisionId: '42',
+    cmrRevisionId: 42,
     ...stubs,
   });
 
-  t.is(stubs.publish2CMRMethod.firstCall.args[2], '42');
+  t.is(stubs.publish2CMRMethod.firstCall.args[2], 42);
 });
 
 test.serial('republishGranuleToCmr republishes through the real cmrjs functions', async (t) => {

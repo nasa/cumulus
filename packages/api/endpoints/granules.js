@@ -215,6 +215,16 @@ const create = async (req, res) => {
   });
 };
 
+const RepublishToCmrBodySchema = z.object({
+  action: z.literal('republishToCmr'),
+  cmrRevisionId: z.number().int().positive().optional(),
+  cmrProvider: z.string().nonempty().optional(),
+  s3Concurrency: z.number().int().positive().optional(),
+  concurrency: z.number().int().positive().optional(),
+}).catchall(z.unknown());
+
+const parseRepublishToCmrBody = zodParser('republishToCmr payload', RepublishToCmrBodySchema);
+
 /**
  * Update existing granule *or* create new granule
  *
@@ -488,14 +498,18 @@ const _handleUpdateAction = async (
   }
 
   if (action === 'republishToCmr') {
+    const parsedBody = parseRepublishToCmrBody(body);
+    if (isError(parsedBody)) {
+      return returnCustomValidationErrors(res, parsedBody);
+    }
     try {
       const result = await republishGranuleToCmrMethod({
         apiGranule,
         knex,
-        cmrRevisionId: body.cmrRevisionId,
-        cmrProvider: body.cmrProvider ?? pgCollection.cmr_provider,
-        s3Concurrency: body.s3Concurrency,
-        cmrConcurrency: body.concurrency,
+        cmrRevisionId: parsedBody.cmrRevisionId,
+        cmrProvider: parsedBody.cmrProvider ?? pgCollection.cmr_provider,
+        s3Concurrency: parsedBody.s3Concurrency,
+        cmrConcurrency: parsedBody.concurrency,
       });
 
       return res.send({
@@ -552,7 +566,7 @@ const _handleUpdateAction = async (
 
 /**
  * Update a single granule by granuleId only.
- * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR.
+ * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR, and republishToCmr
  * If no action is included on the request, the body is assumed to be an
  * existing granule to update, and update is called with the input parameters.
  *
@@ -588,7 +602,7 @@ async function patchByGranuleId(req, res) {
 
 /**
  * Update a single granule by granuleId and collectionId.
- * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR.
+ * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR, and republishToCmr
  * If no action is included on the request, the body is assumed to be an
  * existing granule to update, and update is called with the input parameters.
  *

@@ -15,7 +15,7 @@ const { updateGranuleFromApi } = require('./writeRecords/write-granules');
 
 const log = new Logger({ sender: '@cumulus/api/lib/granule-republish-to-cmr' });
 
-// NOTE: Mirrors the republish flow in tasks/post-to-cmr/index.js. but for an endpoint
+// NOTE: Mirrors the republish flow in tasks/post-to-cmr/index.js, but for an endpoint
 
 /**
  * Validate that the granule has at least one CMR metadata file
@@ -62,7 +62,7 @@ async function _addMetadataObjects(cmrFiles, s3Concurrency) {
  * @param {Object} params
  * @param {Object} params.apiGranule - translated API granule
  * @param {Object} params.knex - knex client
- * @param {string} [params.cmrRevisionId] - optional CMR revision id
+ * @param {number} [params.cmrRevisionId] - optional CMR revision id
  * @param {string} [params.cmrProvider] - optional CMR provider override
  * @param {number} [params.s3Concurrency=10] - concurrent S3 metadata reads
  * @param {number} [params.cmrConcurrency=5] - concurrent CMR publish requests
@@ -109,8 +109,6 @@ async function republishGranuleToCmr({
   if (wasPublished) {
     await removeFromCMRMethod(granuleId, cmrSettings);
   }
-
-  // granules.forEach((granule) => addEtagsToFileObjects(granule, etags));
 
   let results;
   try {
