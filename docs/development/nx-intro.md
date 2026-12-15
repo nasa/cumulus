@@ -128,8 +128,8 @@ Nx commands accept targets and projects as arguments, denoted with the `-t` and 
 
 `nx affected` resolves which projects are affected by any changes relative to the `defaultBase` branch configured in `nx.json`. This is useful for skipping work on unchanged projects. For example, running unit tests for only the affected projects can be achieved with:
 
-```console
-$ npx nx affected -t test
+```bash
+npx nx affected -t test
 ```
 
 ## Modeling dependencies
