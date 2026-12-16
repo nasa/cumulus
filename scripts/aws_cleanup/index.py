@@ -115,15 +115,17 @@ def handler(_, __) -> HandlerReturn:
             termination = client.terminate_instances(
                 InstanceIds=to_clean,
             )
+            message = f"termination completed with response {json.dumps(termination)}"
+            logger.info(message)
             return {
                 "statusCode": 200,
-                "message": f"""termination completed with response {
-                    json.dumps(termination)
-                }""",
+                "message": message,
             }
+        message = "execution complete, no expired ec2 instances found"
+        logger.info(message)
         return {
             "statusCode": 200,
-            "message": "execution complete, no expired ec2 instances found",
+            "message": message,
         }
 
     except Exception as e:
