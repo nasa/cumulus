@@ -33,7 +33,7 @@ while ! docker container inspect ${container_id}-build_env-1; do
 done
 
 ## Setup the build env container once it's started
-$docker_command "npm install --error --no-progress -g nyc; cd $UNIT_TEST_BUILD_DIR; git fetch --all; git checkout $GIT_SHA"
+$docker_command "cd $UNIT_TEST_BUILD_DIR; git fetch --all; git checkout $GIT_SHA; . ./bamboo/install-mise.sh"
 # Copy build cache of compiled TS code into cached bootstrap dir, if necessary
 docker cp $TS_BUILD_CACHE_FILE "${container_id}-build_env-1:$UNIT_TEST_BUILD_DIR"
 docker cp bamboo/extract-ts-build-cache.sh "${container_id}-build_env-1:$UNIT_TEST_BUILD_DIR/bamboo"
