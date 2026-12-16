@@ -6,6 +6,72 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Migration Notes
+
+- **CUMULUS-5732**
+  - **Before Deployment:** Pause ingest before deployment to avoid interruptions.
+  - **What Changed:** Deploying the `cumulus-tf` terraform module now creates EventBridge Scheduler
+    schedules instead of legacy EventBridge scheduled rules.
+  - **Migration Steps:** To migrate existing Cumulus API scheduled rules to EventBridge Scheduler,
+    update each rule through the Cumulus Dashboard or API. Updating a rule automatically creates a
+    new EventBridge Scheduler schedule and deletes the legacy EventBridge rule.
+    - **Non-migrated** legacy EventBridge scheduled rules (previously created by `cumulus-api`) will
+    **stop invoking** `ScheduleSF` after deployment because the `events.amazonaws.com` resource-based
+    permission is removed from the Lambda function.
+  - **Rate Expression Rules:** EventBridge Scheduler only accepts `minute`, `minutes`, `hour`,
+    `hours`, `day`, or `days` as units in `rate(value unit)` expressions. Shorthand expressions
+    like `rate(1 min)` are not supported and will fail.
+
+### Added
+
+- **CUMULUS-5708**
+  - Added CODEOWNERS file to handle PR approval assignments based on teams
+- **CUMULUS-5824**
+  - Added `preferred_maintenance_window` and `copy_tags_to_snapshot` variables to the
+    `cumulus-rds-tf` module and the `example/rds-cluster-tf` deployment.
+    - `preferred_maintenance_window` is applied to the RDS cluster and its instances. It defaults
+      to `null`, which leaves the existing AWS-assigned window unchanged. Its format is validated,
+      and `terraform plan` fails if it overlaps `backup_window`.
+    - `copy_tags_to_snapshot` defaults to `true`. Existing clusters will show an in-place update
+      (`false` -> `true`) on their next apply; no downtime is expected.
+    - The existing `backup_window` variable now validates its format (`hh24:mi-hh24:mi`).
+
+- **CUMULUS-5963
+  - Installed and configured the Mise toolchain dependency.
+    - Updated Bamboo-CI bootstrap scripts to make use of Mise installations
+
+### Fixed
+
+- **CUMULUS-5994**
+  - Bumped the root `tar` npm override from `^7.5.8` to `^8.0.5` to resolve high-severity node-tar
+    advisories affecting `tar` versions below 8.0.0 (and one below 8.0.2) that caused the CI
+    audit to fail. `tar` is only a transitive dev/build dependency (via `lerna`).
+- **CUMULUS-6038**
+  - fixed an issue where we were duplicating build work in the 'deploy integration test stack' step
+- **CUMULUS-6049**
+  - Added a default value for CUMULUS_BASE_IMAGE in bamboo/docker-compose.yml to fix CI Docker Compose failures.
+  - Updated `jsonpath-plus` dependency to 11.3.0 to solve snyk vulnerabilities.
+  - Updated `node-forge` dependency to 1.4.4 and removed it from audit allowlist.
+- **CUMULUS-6065**
+  - Updated the ec2_cleanup cron schedule to run daily and added CloudWatch Logs permissions to the ec2_cleanup lambda.
+
+### Changed
+
+- **CUMULUS-5940**
+  - Added logic to parallel integration tests bash script to change the order in which parallel integration tests are run, so that the slowest tests run first and are not left running on their own at the end
+
+### Removed
+
+- **CUMULUS-5749**
+  - Removed all old versioned docs that are older than `v21.0.0` from `website/` folder to clear out space as the folder size was approaching 1GB and almost half the entire storage space of the repo.  Also removed new docs from patch releases that did not feature any doc changes
+
+### Updated
+
+- **CUMULUS-5732**
+  - Updated Terraform modules to create EventBridge Scheduler schedules instead of legacy EventBridge scheduled rules.
+  - Updated Cumulus API rule logic to create, update, and delete `scheduled` rules using AWS EventBridge
+    Scheduler, while removing legacy EventBridge scheduled rules and targets on update and deletion.
+
 ## [v22.5.1] 2026-11-23
 
 ### Added

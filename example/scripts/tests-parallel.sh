@@ -8,7 +8,24 @@ echo Running parallel integration tests
 (while true; do sleep 60; echo .; done) &
 DOT_PID="$!"
 
-TESTS=$(find spec/parallel -type f -name '*spec.js' -or -name '*Spec.js')
+# list of slower specs that need to be triggered early
+SLOW=(
+    spec/parallel/testAPI/sqsRuleSpec.js
+    spec/parallel/cnmWorkflow/KinesisTestTriggerSpec.js
+    spec/parallel/createReconciliationReport/CreateReconciliationReportSpec.js
+    spec/parallel/cnmWorkflow/KinesisTestTriggerWithUniqueGranuleIdsSpec.js
+    spec/parallel/startSF/startSfSpec.js
+    spec/parallel/replays/KinesisReplaySpec.js
+)
+ALL=$(find spec/parallel -type f \( -name '*spec.js' -or -name '*Spec.js' \) | sort)
+# Get all tests except for the slow ones
+REST=$(printf '%s\n' "$ALL" | grep -vxFf <(printf '%s\n' "${SLOW[@]}"))
+# First pipe in the slow one, then the rest to create the
+# desired order with slow tests first
+TESTS="$(printf '%s\n' "${SLOW[@]}") $REST"
+echo "Integration tests are ordered to run slowest specs first to reduce overall run time"
+echo $TESTS
+
 testOutputDir=scripts/test_output
 testTimeout=1200
 

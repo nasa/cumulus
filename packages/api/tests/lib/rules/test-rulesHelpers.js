@@ -5,6 +5,7 @@ const sinon = require('sinon');
 const omit = require('lodash/omit');
 const isObject = require('lodash/isObject');
 const cloneDeep = require('lodash/cloneDeep');
+const noop = require('lodash/noop');
 const proxyquire = require('proxyquire');
 const fs = require('fs-extra');
 const pWaitFor = require('p-wait-for');
@@ -19,6 +20,7 @@ const {
   RemovePermissionCommand,
 } = require('@aws-sdk/client-lambda');
 const { mockClient } = require('aws-sdk-client-mock');
+const CloudwatchEvents = require('@cumulus/aws-client/CloudwatchEvents');
 const { createSnsTopic } = require('@cumulus/aws-client/SNS');
 const awsServices = require('@cumulus/aws-client/services');
 const workflows = require('@cumulus/common/workflows');
@@ -136,6 +138,12 @@ test.before(async (t) => {
   process.env.system_bucket = randomString();
   process.env.stackName = randomString();
   process.env.KinesisInboundEventLogger = randomString();
+  process.env.invokeArn = 'arn:aws:lambda:us-east-1:000000000000:function:test-sfStarter';
+  process.env.schedulerRoleArn = 'arn:aws:iam::000000000000:role/test-scheduler-role';
+
+  t.context.createdSchedules = [];
+  t.context.createdEvents = [];
+
   await awsServices.s3().createBucket({ Bucket: process.env.system_bucket });
   const workflowfile = `${process.env.stackName}/workflows/${workflow}.json`;
   const templateFile = `${process.env.stackName}/workflow_template.json`;
@@ -185,12 +193,26 @@ test.beforeEach(async (t) => {
   const topic = await createSnsTopic(randomId('sns'));
   t.context.snsTopicArn = topic.TopicArn;
   await deleteKinesisEventSourceMappings();
+
+  t.context.createdSchedules = [];
+  t.context.createdEvents = [];
 });
 
 test.afterEach.always(async (t) => {
   listRulesStub.reset();
   t.context.sandbox.restore();
   await awsServices.sns().send(new DeleteTopicCommand({ TopicArn: t.context.snsTopicArn }));
+
+  await Promise.all(
+    t.context.createdSchedules.map((name) =>
+      awsServices.scheduler().deleteSchedule({ Name: name }).catch(noop))
+  );
+  await Promise.all(
+    t.context.createdEvents.map(async (name) => {
+      await CloudwatchEvents.deleteTarget({ TargetId: 'lambdaTarget', Rule: name }).catch(noop);
+      await CloudwatchEvents.deleteEvent({ Name: name }).catch(noop);
+    })
+  );
 });
 
 test.after.always(async (t) => {
@@ -973,47 +995,63 @@ test.serial('deleteSnsTrigger deletes a rule SNS trigger', async (t) => {
   });
 });
 
-test.serial('deleteRuleResources correctly deletes resources for scheduled rule', async (t) => {
+test.serial('deleteRuleResources deletes both legacy CloudWatch Event and EventBridge Scheduler schedule', async (t) => {
   const { testKnex } = t.context;
-  const params = {
+  const scheduleExpression = 'rate(1 day)';
+  const rule = fakeRuleFactoryV2({
+    workflow,
     rule: {
       type: 'scheduled',
       value: 'rate(1 minute)',
     },
     state: 'ENABLED',
-  };
-  const sandbox = sinon.createSandbox();
-  sandbox.stub(awsServices, 'cloudwatchevents')
-    .returns({
-      removeTargets: () => ({
-        promise: () => Promise.resolve(),
-      }),
-      deleteRule: () => ({
-        promise: () => Promise.resolve(),
-      }),
-    });
-  const scheduledRule = fakeRuleFactoryV2(params);
-  const name = `${process.env.stackName}-${scheduledRule.name}`;
-  const deleteRuleSpy = sinon.spy(awsServices.cloudwatchevents(), 'deleteRule');
-  const removeTargetsSpy = sinon.spy(awsServices.cloudwatchevents(), 'removeTargets');
-
-  await deleteRuleResources(testKnex, scheduledRule);
-
-  t.true(deleteRuleSpy.called);
-  t.true(deleteRuleSpy.calledWith({
-    Name: name,
-  }));
-
-  t.true(removeTargetsSpy.called);
-  t.true(removeTargetsSpy.calledWith({
-    Ids: ['lambdaTarget'],
-    Rule: name,
-  }));
-  t.teardown(() => {
-    deleteRuleSpy.restore();
-    removeTargetsSpy.restore();
-    sandbox.restore();
   });
+
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+
+  t.context.createdSchedules.push(scheduleName);
+  t.context.createdEvents.push(scheduleName);
+
+  // Seed a legacy CloudWatch Event rule
+  await CloudwatchEvents.putEvent(scheduleName, scheduleExpression, 'ENABLED');
+  await CloudwatchEvents.putTarget(scheduleName, 'lambdaTarget', process.env.invokeArn, '{}');
+
+  // Create a new EventBridge Scheduler schedule via createRuleTrigger
+  await createRuleTrigger(rule);
+
+  await deleteRuleResources(testKnex, rule);
+
+  await t.throwsAsync(
+    () => awsServices.cloudwatchevents().describeRule({ Name: scheduleName }),
+    { name: 'ResourceNotFoundException' }
+  );
+
+  await t.throwsAsync(
+    () => awsServices.scheduler().getSchedule({ Name: scheduleName }),
+    { name: 'ResourceNotFoundException' }
+  );
+});
+
+test.serial('deleteRuleResources succeeds if rule only existed in CloudWatch Events', async (t) => {
+  const { testKnex } = t.context;
+  const rule = fakeRuleFactoryV2({
+    workflow,
+    rule: {
+      type: 'scheduled',
+      value: 'rate(1 day)',
+    },
+    state: 'ENABLED',
+    meta: {
+      customKey: 'customValue',
+    },
+  });
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdEvents.push(scheduleName);
+
+  await CloudwatchEvents.putEvent(scheduleName, 'rate(1 day)', 'ENABLED');
+  await CloudwatchEvents.putTarget(scheduleName, 'lambdaTarget', process.env.invokeArn, '{}');
+
+  await t.notThrowsAsync(async () => await deleteRuleResources(testKnex, rule));
 });
 
 test.serial('deleteRuleResources correctly deletes resources for kinesis rule', async (t) => {
@@ -1977,43 +2015,95 @@ test.serial('Creating an enabled SNS rule creates an event source mapping', asyn
   });
 });
 
-test.serial('Creating a rule trigger for a scheduled rule succeeds', async (t) => {
+test.serial('createRuleTrigger creates an EventBridge Scheduler schedule with default ENABLED state', async (t) => {
+  const scheduleExpression = 'rate(1 minute)';
   const rule = fakeRuleFactoryV2({
     workflow,
     rule: {
       type: 'scheduled',
-      value: 'rate(1 min)',
+      value: scheduleExpression,
     },
     state: 'ENABLED',
     meta: {
+      customKey: 'customValue',
       visibilityTimeout: 100,
       retries: 4,
     },
   });
 
-  const cloudwatchStub = sinon.stub(awsServices, 'cloudwatchevents')
-    .returns({
-      putRule: () => ({
-        promise: () => Promise.resolve(),
-      }),
-      putTargets: () => ({
-        promise: () => Promise.resolve(),
-      }),
-    });
-  const scheduledRule = await createRuleTrigger(rule);
-  t.true(cloudwatchStub.called);
-  t.deepEqual(scheduledRule, rule);
-  t.teardown(() => {
-    cloudwatchStub.restore();
-  });
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdSchedules.push(scheduleName);
+
+  const result = await createRuleTrigger(rule);
+  t.is(result.state, 'ENABLED');
+  t.is(result.name, rule.name);
+
+  const schedule = await awsServices.scheduler().getSchedule({ Name: scheduleName });
+  t.is(schedule.Name, scheduleName);
+  t.is(schedule.ScheduleExpression, scheduleExpression);
+  t.is(schedule.State, 'ENABLED');
+  t.is(schedule.Target.Arn, process.env.invokeArn);
+  t.is(schedule.Target.RoleArn, process.env.schedulerRoleArn);
+
+  const targetInput = JSON.parse(schedule.Target.Input);
+  t.is(targetInput.template, undefined);
+  t.is(targetInput.meta.customKey, 'customValue');
 });
 
-test.serial('Creating a rule trigger for a scheduled rule with null values in the rule results in putRule being called with an object missing null values', async (t) => {
+test.serial('createRuleTrigger creates an EventBridge Scheduler schedule with explicit DISABLED state', async (t) => {
+  const scheduleExpression = 'cron(0 12 * * ? *)';
   const rule = fakeRuleFactoryV2({
     workflow,
     rule: {
       type: 'scheduled',
-      value: 'rate(1 min)',
+      value: scheduleExpression,
+    },
+    state: 'DISABLED',
+    meta: {
+      customKey: 'customValue',
+      visibilityTimeout: 100,
+      retries: 4,
+    },
+  });
+
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdSchedules.push(scheduleName);
+
+  const result = await createRuleTrigger(rule);
+  t.is(result.state, 'DISABLED');
+
+  const schedule = await awsServices.scheduler().getSchedule({ Name: scheduleName });
+  t.is(schedule.State, 'DISABLED');
+  t.is(schedule.ScheduleExpression, scheduleExpression);
+});
+
+test.serial('createRuleTrigger throws ValidationError when rule name contains non-word characters', async (t) => {
+  const scheduleExpression = 'rate(1 day)';
+  const rule = fakeRuleFactoryV2({
+    name: 'invalid-rule-name-with-hyphens',
+    workflow,
+    rule: {
+      type: 'scheduled',
+      value: scheduleExpression,
+    },
+    state: 'ENABLED',
+  });
+
+  await t.throwsAsync(
+    () => createRuleTrigger(rule),
+    {
+      name: 'ValidationError',
+      message: 'Rule name may only contain letters, numbers, and underscores.',
+    }
+  );
+});
+
+test.serial('Creating a rule trigger for a scheduled rule with null values in the rule results in schedule target input missing null values', async (t) => {
+  const rule = fakeRuleFactoryV2({
+    workflow,
+    rule: {
+      type: 'scheduled',
+      value: 'rate(1 minute)',
     },
     state: 'ENABLED',
     meta: {
@@ -2024,28 +2114,23 @@ test.serial('Creating a rule trigger for a scheduled rule with null values in th
     queueUrl: null,
   });
 
-  const cloudwatchStub = sinon.stub(awsServices, 'cloudwatchevents')
-    .returns({
-      putRule: () => ({
-        promise: () => Promise.resolve(),
-      }),
-      putTargets: (params) => {
-        const valueFunc = (obj) =>
-          ((obj && isObject(obj))
-            ? Object.values(obj).map(valueFunc).flat()
-            : [obj]);
-        const paramValues = params.Targets.map((target) => JSON.parse(target.Input)).map((x) => valueFunc(x)).flat();
-        t.false(paramValues.includes(null));
-        return {
-          promise: () => Promise.resolve(),
-        };
-      },
-    });
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdSchedules.push(scheduleName);
+
   await createRuleTrigger(rule);
-  t.true(cloudwatchStub.called);
-  t.teardown(() => {
-    cloudwatchStub.restore();
-  });
+
+  const schedule = await awsServices.scheduler().getSchedule({ Name: scheduleName });
+  const targetInput = JSON.parse(schedule.Target.Input);
+
+  const valueFunc = (obj) =>
+    ((obj && isObject(obj))
+      ? Object.values(obj).map(valueFunc).flat()
+      : [obj]);
+  const paramValues = valueFunc(targetInput);
+
+  t.false(paramValues.includes(null));
+  t.is(targetInput.queueUrl, undefined);
+  t.is(targetInput.meta.someOtherValue, undefined);
 });
 
 test('buildPayload builds a lambda payload from the rule', async (t) => {
@@ -2115,12 +2200,12 @@ test('buildPayload throws error if workflow file does not exist', async (t) => {
   );
 });
 
-test.serial('Updating a rule trigger for a scheduled rule with null values in the rule results in putRule being called with an object missing null values', async (t) => {
+test.serial('Updating a rule trigger for a scheduled rule with null values in the rule results in schedule target input missing null values', async (t) => {
   const rule = fakeRuleFactoryV2({
     workflow,
     rule: {
       type: 'scheduled',
-      value: 'rate(1 min)',
+      value: 'rate(1 minute)',
     },
     state: 'ENABLED',
     meta: {
@@ -2129,31 +2214,85 @@ test.serial('Updating a rule trigger for a scheduled rule with null values in th
     },
   });
 
-  const updatedRule = cloneDeep(rule);
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdSchedules.push(scheduleName);
+
+  const ruleWithTrigger = await createRuleTrigger(rule);
+
+  const updatedRule = cloneDeep(ruleWithTrigger);
   updatedRule.queueUrl = null;
   updatedRule.meta.someOtherValue = null;
-  const cloudwatchStub = sinon.stub(awsServices, 'cloudwatchevents')
-    .returns({
-      putRule: () => ({
-        promise: () => Promise.resolve(),
-      }),
-      putTargets: (params) => {
-        const valueFunc = (obj) =>
-          ((obj && isObject(obj))
-            ? Object.values(obj).map(valueFunc).flat()
-            : [obj]);
-        const paramValues = params.Targets.map((target) => JSON.parse(target.Input)).map((x) => valueFunc(x)).flat();
-        t.false(paramValues.includes(null));
-        return {
-          promise: () => Promise.resolve(),
-        };
-      },
-    });
-  await updateRuleTrigger(rule, updatedRule);
-  t.true(cloudwatchStub.called);
-  t.teardown(() => {
-    cloudwatchStub.restore();
+
+  await updateRuleTrigger(ruleWithTrigger, updatedRule);
+
+  const schedule = await awsServices.scheduler().getSchedule({ Name: scheduleName });
+  const targetInput = JSON.parse(schedule.Target.Input);
+
+  const valueFunc = (obj) =>
+    ((obj && isObject(obj))
+      ? Object.values(obj).map(valueFunc).flat()
+      : [obj]);
+  const paramValues = valueFunc(targetInput);
+
+  t.false(paramValues.includes(null));
+  t.is(targetInput.queueUrl, undefined);
+  t.is(targetInput.meta.someOtherValue, undefined);
+});
+
+test.serial('Updating a rule trigger for a legacy scheduled rule migrates to EventBridge Scheduler with updated payload and deletes legacy CloudWatch rule', async (t) => {
+  const scheduleExpression = 'rate(1 minute)';
+  const updatedScheduleExpression = 'rate(5 minutes)';
+  const rule = fakeRuleFactoryV2({
+    workflow,
+    rule: {
+      type: 'scheduled',
+      value: scheduleExpression,
+    },
+    state: 'ENABLED',
+    meta: {
+      customKey: 'initialValue',
+      visibilityTimeout: 100,
+      retries: 4,
+    },
   });
+
+  const scheduleName = `${process.env.stackName}-${rule.name}`;
+  t.context.createdSchedules.push(scheduleName);
+  t.context.createdEvents.push(scheduleName);
+
+  // Seed a legacy CloudWatch Event rule and target (no EventBridge Scheduler schedule exists yet)
+  await CloudwatchEvents.putEvent(scheduleName, scheduleExpression, 'ENABLED');
+  await CloudwatchEvents.putTarget(scheduleName, 'lambdaTarget', process.env.invokeArn, '{}');
+
+  const updatedRule = {
+    ...rule,
+    rule: {
+      ...rule.rule,
+      value: updatedScheduleExpression,
+    },
+    state: 'DISABLED',
+    meta: {
+      ...rule.meta,
+      customKey: 'updatedValue',
+    },
+  };
+
+  await updateRuleTrigger(rule, updatedRule);
+
+  // Verify new EventBridge Scheduler schedule was created with updated fields
+  const schedule = await awsServices.scheduler().getSchedule({ Name: scheduleName });
+  t.is(schedule.Name, scheduleName);
+  t.is(schedule.ScheduleExpression, updatedScheduleExpression);
+  t.is(schedule.State, 'DISABLED');
+
+  const targetInput = JSON.parse(schedule.Target.Input);
+  t.is(targetInput.meta.customKey, 'updatedValue');
+
+  // Verify legacy CloudWatch Event rule was deleted
+  await t.throwsAsync(
+    () => awsServices.cloudwatchevents().describeRule({ Name: scheduleName }),
+    { name: 'ResourceNotFoundException' }
+  );
 });
 
 test.serial('Updating a rule trigger with an "onetime" rule type returns updated rule', async (t) => {

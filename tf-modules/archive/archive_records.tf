@@ -24,63 +24,39 @@ resource "aws_lambda_function" "archive_records" {
   }
 }
 
+locals {
+  archive_targets = var.archive_records_config.deploy_rule ? {
+    granules   = "/granules/bulkArchive"
+    executions = "/executions/bulkArchive"
+  } : {}
+}
 
-resource "aws_cloudwatch_event_rule" "daily_archive_records" {
-  count               = var.archive_records_config.deploy_rule == true ? 1 : 0
-  name                = "${var.prefix}-daily-archive-records"
+resource "aws_scheduler_schedule" "daily_archive" {
+  for_each = local.archive_targets
+
+  name                = "${var.prefix}-daily-archive-${each.key}"
   schedule_expression = var.archive_records_config.schedule_expression
-  tags                = var.tags
-}
 
-resource "aws_cloudwatch_event_target" "daily_archive_granules" {
-  depends_on = [
-    aws_cloudwatch_event_rule.daily_archive_records,
-  ]
-  count     = var.archive_records_config.deploy_rule == true ? 1 : 0
-  target_id = "archive_granules_lambda_target"
-  rule      = aws_cloudwatch_event_rule.daily_archive_records[count.index].name
-  arn       = aws_lambda_function.private_api.arn
-
-  input = <<JSON
-  {
-    "httpMethod": "POST",
-    "resource": "/{proxy+}",
-    "headers": {
-      "Content-Type": "application/json"
-    },
-    "path": "/granules/bulkArchive",
-    "body": "{\"updateLimit\": ${var.archive_records_config.update_limit},\"batchSize\": ${var.archive_records_config.batch_size},\"expirationDays\": ${var.archive_records_config.expiration_days}}"
+  flexible_time_window {
+    mode = "OFF"
   }
-  JSON
-}
-resource "aws_cloudwatch_event_target" "daily_archive_executions" {
-  depends_on = [
-    aws_cloudwatch_event_rule.daily_archive_records,
-  ]
-  count     = var.archive_records_config.deploy_rule == true ? 1 : 0
-  target_id = "archive_executions_lambda_target"
-  rule      = aws_cloudwatch_event_rule.daily_archive_records[count.index].name
-  arn       = aws_lambda_function.private_api.arn
 
-  input = <<JSON
-  {
-    "httpMethod": "POST",
-    "resource": "/{proxy+}",
-    "headers": {
-      "Content-Type": "application/json"
-    },
-    "path": "/executions/bulkArchive",
-    "body": "{\"updateLimit\": ${var.archive_records_config.update_limit},\"batchSize\": ${var.archive_records_config.batch_size},\"expirationDays\": ${var.archive_records_config.expiration_days}}"
+  target {
+    arn      = aws_lambda_function.private_api.arn
+    role_arn = aws_iam_role.scheduler.arn
+
+    input = jsonencode({
+      httpMethod = "POST"
+      resource   = "/{proxy+}"
+      headers = {
+        "Content-Type" = "application/json"
+      }
+      path = each.value
+      body = jsonencode({
+        updateLimit    = var.archive_records_config.update_limit
+        batchSize      = var.archive_records_config.batch_size
+        expirationDays = var.archive_records_config.expiration_days
+      })
+    })
   }
-  JSON
-}
-resource "aws_lambda_permission" "daily_archive_records" {
-  depends_on = [
-    aws_cloudwatch_event_rule.daily_archive_records,
-  ]
-  count         = var.archive_records_config.deploy_rule == true ? 1 : 0
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.private_api.arn
-  principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.daily_archive_records[count.index].arn
 }

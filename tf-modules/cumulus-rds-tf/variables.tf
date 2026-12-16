@@ -21,6 +21,31 @@ variable "backup_window" {
   description = "Preferred database backup window (UTC)"
   type        = string
   default     = "07:00-09:00"
+
+  validation {
+    condition     = var.backup_window == null || can(regex("^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$", var.backup_window))
+    error_message = "backup_window must be in the format hh24:mi-hh24:mi (UTC), e.g. \"07:00-09:00\"."
+  }
+}
+
+variable "preferred_maintenance_window" {
+  description = "Preferred weekly maintenance window (UTC) for the RDS cluster and its instances, in the format ddd:hh24:mi-ddd:hh24:mi (e.g. \"Wed:04:00-Wed:06:00\"). Must be at least 30 minutes and must not overlap backup_window (enforced at plan time). If null, AWS assigns/retains the window."
+  type        = string
+  default     = null
+
+  validation {
+    condition = var.preferred_maintenance_window == null || can(regex(
+      "^(sun|mon|tue|wed|thu|fri|sat):([01][0-9]|2[0-3]):[0-5][0-9]-(sun|mon|tue|wed|thu|fri|sat):([01][0-9]|2[0-3]):[0-5][0-9]$",
+      lower(coalesce(var.preferred_maintenance_window, "-"))
+    ))
+    error_message = "preferred_maintenance_window must be in the format ddd:hh24:mi-ddd:hh24:mi (UTC), e.g. \"Wed:04:00-Wed:06:00\"."
+  }
+}
+
+variable "copy_tags_to_snapshot" {
+  description = "If true, copy all RDS cluster tags to cluster snapshots"
+  type        = bool
+  default     = true
 }
 
 variable "deletion_protection" {

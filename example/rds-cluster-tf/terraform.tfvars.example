@@ -8,3 +8,6 @@ deletion_protection    = false
 cluster_identifier     = "some_cluster"
 cluster_instance_count = 1
 tags                   = { "Deployment" = "some_deployment_identifier" }
+# Optional: UTC, ddd:hh24:mi-ddd:hh24:mi, must not overlap the backup window
+# preferred_maintenance_window = "Wed:04:00-Wed:06:00"
+# copy_tags_to_snapshot        = true
