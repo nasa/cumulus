@@ -97,6 +97,9 @@ To improve cache coherence, specify which files a target needs:
 ```
 
 Here the named input `source` consists of all files except those with a `.md` extension or those in a directory named `tests`. "source" applies it to this project, and "^source" (the caret means "this project's dependencies") applies it to the projects it depends on..
+Note that configuration in targetDefaults applies to every project that has the specified target, so care should be taken to ensure configuration here is generic enough to work with all projects that include the target. For configuring a target on a single or subset of projects,
+the desired projects can be configured in their package.json, using plugins, or selected by tags. Configuration scope and priority is detailed [here](https://nx.dev/docs/getting-started/tutorials/reducing-configuration-boilerplate#how-the-configuration-cascade-works)
+
 
 More info: [Configuring inputs](https://nx.dev/docs/kb/configure-inputs)
 
@@ -216,3 +219,5 @@ $ npx nx run -t build -p @cumulus/api
 ## Reference
 
 - [Complete `nx.json` reference with all available options](https://nx.dev/docs/reference/nx-json)
+- [Target configuration scope and priority](https://nx.dev/docs/getting-started/tutorials/reducing-configuration-boilerplate#how-the-configuration-cascade-works)
+- [Configuring inputs](https://nx.dev/docs/kb/configure-inputs)
