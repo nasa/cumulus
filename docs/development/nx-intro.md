@@ -100,7 +100,6 @@ Here the named input `source` consists of all files except those with a `.md` ex
 Note that configuration in targetDefaults applies to every project that has the specified target, so care should be taken to ensure configuration here is generic enough to work with all projects that include the target. For configuring a target on a single or subset of projects,
 the desired projects can be configured in their package.json, using plugins, or selected by tags. Configuration scope and priority is detailed [here](https://nx.dev/docs/getting-started/tutorials/reducing-configuration-boilerplate#how-the-configuration-cascade-works)
 
-
 More info: [Configuring inputs](https://nx.dev/docs/kb/configure-inputs)
 
 ### Outputs
