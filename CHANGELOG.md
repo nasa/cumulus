@@ -38,6 +38,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
       (`false` -> `true`) on their next apply; no downtime is expected.
     - The existing `backup_window` variable now validates its format (`hh24:mi-hh24:mi`).
 
+- **CUMULUS-5963
+  - Installed and configured the Mise toolchain dependency.
+    - Updated Bamboo-CI bootstrap scripts to make use of Mise installations
+
 ### Fixed
 
 - **CUMULUS-5994**
@@ -50,6 +54,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Added a default value for CUMULUS_BASE_IMAGE in bamboo/docker-compose.yml to fix CI Docker Compose failures.
   - Updated `jsonpath-plus` dependency to 11.3.0 to solve snyk vulnerabilities.
   - Updated `node-forge` dependency to 1.4.4 and removed it from audit allowlist.
+- **CUMULUS-6065**
+  - Updated the ec2_cleanup cron schedule to run daily and added CloudWatch Logs permissions to the ec2_cleanup lambda.
 
 ### Changed
 

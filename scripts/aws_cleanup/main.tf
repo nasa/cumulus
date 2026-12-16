@@ -19,6 +19,16 @@ data "aws_iam_policy_document" "ec2_cleanup_policy" {
     ]
     resources = ["*"]
   }
+
+  statement {
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:DescribeLogStreams",
+      "logs:PutLogEvents"
+    ]
+    resources = ["*"]
+  }
 }
 resource "aws_iam_role" "ec2_cleanup" {
   name               = "ec2_cleanup_role"
@@ -96,7 +106,7 @@ resource "aws_iam_role_policy" "daily_ec2_cleanup_scheduler" {
 
 resource "aws_scheduler_schedule" "daily_ec2_cleanup" {
   name                = "daily_ec2_cleanup"
-  schedule_expression = "cron(* * * * ? *)"
+  schedule_expression = "cron(0 2 * * ? *)"
 
   flexible_time_window {
     mode = "OFF"
