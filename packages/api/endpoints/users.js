@@ -1,7 +1,7 @@
 'use strict';
 
-const JWT = require('jsonwebtoken');
 const EarthdataLoginClient = require('@cumulus/oauth-client');
+const { verifyJwtToken } = require('../lib/token');
 
 /**
   * retrieves user info object from Earthdata Login
@@ -35,9 +35,11 @@ const EarthdataLoginClient = require('@cumulus/oauth-client');
   *  "user_authorized_apps": 3
   * }
 */
-async function userInfo(token) {
-  const decodeToken = JWT.decode(token);
-  const params = { token: decodeToken?.accessToken, xRequestId: '', username: decodeToken?.username };
+async function userInfo(req) {
+  // Parse the Authorization header
+  const [jwtToken] = req.headers.authorization.trim().split(/\s+/);
+  const { username: userName, accessToken } = verifyJwtToken(jwtToken);
+  const params = { token: accessToken, xRequestId: '', username: userName };
   return await EarthdataLoginClient.getUserInfo(params);
 }
 
@@ -49,10 +51,12 @@ async function userInfo(token) {
   * @returns {undefined} - none
   *
 */
-async function userAppContent(token, appContent) {
-  const decodeToken = JWT.decode(token);
-  const params = { token: decodeToken?.accessToken,
-    username: decodeToken?.username,
+async function userAppContent(req, appContent) {
+  const [jwtToken] = req.headers.authorization.trim().split(/\s+/);
+  const { username: userName, accessToken } = verifyJwtToken(jwtToken);
+
+  const params = { token: accessToken,
+    username: userName,
     appContent: appContent };
   return await EarthdataLoginClient.setUserAppContent(params);
 }

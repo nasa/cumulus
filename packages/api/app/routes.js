@@ -86,6 +86,10 @@ router.use('/version', version);
 // workflows endpoint
 router.use('/workflows', ensureAuthorized, workflows);
 
+// user info endpoint
+router.get('/userInfo', ensureAuthorized, users.userInfo);
+router.post('/userAppContent', ensureAuthorized, users.userAppContent);
+
 // OAuth Token endpoints
 if (launchpadProtectedAuth()) {
   log.info('Using SAML auth');
@@ -95,8 +99,6 @@ if (launchpadProtectedAuth()) {
   router.get('/token', launchpadSaml.samlToken);
   router.post('/refresh', launchpadSaml.refreshEndpoint);
 } else {
-  router.get('/userInfo', users.userInfo);
-  router.post('/userAppContent', users.userAppContent);
   log.info('Using token authentication');
   router.get('/token', token.tokenEndpoint);
   router.post('/refresh', token.refreshEndpoint);
