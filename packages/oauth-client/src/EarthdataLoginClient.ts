@@ -126,6 +126,42 @@ export class EarthdataLoginClient extends OAuthClient {
   }
 
   /**
+    * sets user app content in Earthdata Login
+    *
+    * @param {string} token - bearer token issued by Earthdata Login
+    * @param {string} appContent - app content to be set in Earthdata Login
+    * @returns {undefined} - none
+    *
+  */
+  async setUserAppContent(params: {
+    token: string,
+    username: string,
+    appContent: string,
+  }) {
+    const { token, username, appContent } = params || {};
+    if (!token || !username || !appContent) throw new TypeError('token, username and appContent are required');
+
+    try {
+      const response = await super.postRequest({
+        path: `api/users/${username}/app_content`,
+        token,
+        data: JSON.parse(appContent),
+      });
+
+      return response.body;
+    } catch (error) {
+      if (error instanceof got.ParseError) {
+        throw new EarthdataLoginError(
+          'InvalidResponse',
+          'Response from Earthdata Login was not valid JSON'
+        );
+      }
+
+      throw this.httpErrorToAuthError(error);
+    }
+  }
+
+  /**
    * Query the Earthdata Login API for the UID associated with a token
    *
    * @param {Object} params

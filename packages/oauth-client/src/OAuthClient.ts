@@ -163,15 +163,17 @@ export class OAuthClient {
    * @param {Object} params
    * @param {string} params.path - the URL for the request
    * @param {Object} params.form - the body of the POST request
+   * @param {Object} params.data - Optional data of the POST request
+   * @param {string} params.token - Optional authorization token
    * @param {Object} [params.headers] - Optional request headers
    * @returns {CancelableRequest<Response<unknown>>} The return of the POST call
    */
   postRequest(
     params: {
       path: string,
-      form: { [key: string]: any },
-      token?: string,
+      form?: { [key: string]: any },
       data?: object,
+      token?: string,
       headers?: Headers,
     }
   ) {

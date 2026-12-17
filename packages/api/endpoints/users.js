@@ -46,8 +46,8 @@ async function userInfo(req) {
 /**
   * sets user app content in Earthdata Login
   *
-  * @param {Object} token - bearer token issued by Earthdata Login
-  * @param {Object} appContent - app content to be set in Earthdata Login
+  * @param {string} token - bearer token issued by Earthdata Login
+  * @param {string} appContent - app content to be set in Earthdata Login
   * @returns {undefined} - none
   *
 */
