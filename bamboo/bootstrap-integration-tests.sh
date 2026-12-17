@@ -4,6 +4,7 @@ set -ex
 . ./bamboo/set-bamboo-env-variables.sh
 . ./bamboo/abort-if-not-pr-or-redeployment.sh
 . ./bamboo/abort-if-skip-integration-tests.sh
+. ./bamboo/install-mise.sh
 
 if [[ $USE_TERRAFORM_ZIPS == true ]]; then
   ## Configure TF deployment to use deployed packages for the version being built

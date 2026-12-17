@@ -9,7 +9,8 @@ if [[ ! $PUBLISH_FLAG == true ]]; then
   exit 0
 fi
 
-pip install pipenv
+. ./bamboo/install-mise.sh
+
 ./node_modules/.bin/lerna run prepare
 ./node_modules/.bin/lerna run package
 ./node_modules/.bin/lerna run prepublish
