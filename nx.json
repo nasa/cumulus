@@ -2,5 +2,58 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "defaultBase": "master",
   "neverConnectToCloud": true,
-  "analytics": false
+  "analytics": false,
+  "targetDefaults": {
+    "tsc": {
+      "dependsOn": ["^tsc"],
+      "cache": true
+    },
+    "tsc:listEmittedFiles": {
+      "dependsOn": ["^tsc:listEmittedFiles"],
+      "cache": true
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "package": {
+      "dependsOn": ["build", "^package"],
+      "cache": true
+    },
+    "prepublish": {
+      "dependsOn": ["build", "package", "^prepublish"],
+      "cache": true
+    },
+    "build-docs": {
+      "dependsOn": ["build", "^build-docs"],
+      "cache": true
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "test:ci": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "coverage": {
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "python-lint": {
+      "cache": true
+    }
+  },
+  "release": {
+    "projectsRelationship": "fixed",
+    "version": {
+      "specifierSource": "prompt",
+      "preserveLocalDependencyProtocols": false,
+      "manifestRootsToUpdate": ["{projectRoot}"]
+    }
+  }
 }

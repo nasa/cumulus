@@ -287,7 +287,7 @@ Make sure to name the package as `@cumulus/package-name`.
 ## Running command in all package folders
 
 ```sh
-npx lerna exec -- rm -rf ./package-lock.json
+npx nx exec -- rm -rf ./package-lock.json
 ```
 
 ## Cleaning Up all the repos

@@ -25,7 +25,7 @@ COPY package*.json lerna.json tsconfig*.json .eslint* ./
 COPY packages ./packages
 
 RUN npm install -w @cumulus/api --include-workspace-root --ignore-scripts
-RUN npx lerna run build --scope=@cumulus/api --include-dependencies
+RUN NX_DAEMON=false npx nx run @cumulus/api:build
 RUN npm prune --omit=dev
 
 RUN chown -R task:task /app
