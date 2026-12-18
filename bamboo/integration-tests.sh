@@ -18,9 +18,23 @@ node ./example/scripts/lock-stack.js confirmLock "$GIT_SHA" "$DEPLOYMENT"
 CHECK_STATUS=$?
 set -e
 if [[ $CHECK_STATUS -eq 101 ]]; then
-  echo "*** Stack is unlocked, reprovisioning"
-  ./bamboo/deploy-dev-integration-test-stack.sh
-  ./bamboo/bootstrap-integration-tests.sh
+  if [[ $USE_TERRAFORM_ZIPS == true ]]; then
+    ./bamboo/deploy-dev-integration-test-stack.sh
+    ./bamboo/bootstrap-integration-tests.sh
+  else
+  # take the lock before checking the marker, so no other build can deploy to this stack
+  # while our tests run. Fails the job if another build holds the lock
+  node ./example/scripts/lock-stack.js lock "$GIT_SHA" "$DEPLOYMENT" true
+  # compute fingerprint, fall back to empty if no stack exists with the key
+  fingerprint=$(bash ./bamboo/compute-state-fingerprint.sh) || fingerprint=""
+  if node ./example/scripts/lock-stack.js checkDeployed "$GIT_SHA" "$DEPLOYMENT" "" "$fingerprint"; then
+    echo "*** Stack already deployed for this build, skipping redeploy"
+  else
+    echo "*** Stack is unlocked, reprovisioning"
+    ./bamboo/deploy-dev-integration-test-stack.sh
+    ./bamboo/bootstrap-integration-tests.sh
+  fi
+fi
 fi
 
 if [[ $CHECK_STATUS -eq 1 ]]; then

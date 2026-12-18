@@ -21,12 +21,28 @@ while [[ $LOCK_EXISTS_STATUS == 100 ]]; do
   ((COUNTER++))
   node ./scripts/lock-stack.js lock "$GIT_SHA" "$DEPLOYMENT" true
   LOCK_EXISTS_STATUS=$?
-done
+
+  done
 if [[ $LOCK_EXISTS_STATUS -gt 0 ]]; then
   exit 1
 fi
 
+# clearDeployed marker so it can be reset after deployment
+node ./scripts/lock-stack.js clearDeployed "$GIT_SHA" "$DEPLOYMENT"|| exit 1
+
+
 set -e
 echo "Running Terraform deployment $DEPLOYMENT"
 
+# bootstrap-tf-deployment.sh changes directory (it ends in example/cumulus-tf),
+# so remember where the example directory is for the commands that follow
+EXAMPLE_DIR=$(pwd)
+
 . ../bamboo/bootstrap-tf-deployment.sh
+
+# after success compute statefingerprint and call markDeployed
+if [[ $USE_TERRAFORM_ZIPS != true ]]; then
+  fingerprint=$(bash "$EXAMPLE_DIR/../bamboo/compute-state-fingerprint.sh") \
+    && node "$EXAMPLE_DIR/scripts/lock-stack.js" markDeployed "$GIT_SHA" "$DEPLOYMENT" "" "$fingerprint" \
+    || echo "WARNING: deployed marker not written due to issue, the next rerun will redeploy"
+fi

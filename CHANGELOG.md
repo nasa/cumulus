@@ -24,6 +24,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **CUMULUS-6034**
+  - Added a deployment marker, checking deployment, and deployment fingerprint from terraform state
+    file hashes to avoid unnecessary redeploys during reruns of plan branches in bamboo due to CI failing partway
+  - New logic will add a deployment 'marker' to dynamodb after a terraform deploy, and will skip the redeploy,
+    but only when it can show the stack still holds what this same build deployed (via the 'deploy' marker)
 - **CUMULUS-5708**
   - Added CODEOWNERS file to handle PR approval assignments based on teams
 - **CUMULUS-5824**

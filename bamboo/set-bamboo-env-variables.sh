@@ -96,6 +96,9 @@ fi
 container_id=${bamboo_planKey,,}
 export container_id=${container_id/-/}
 
+# identity of the build to uniquely identify a stack and run
+export STACK_LOCK_OWNER="${bamboo_planKey}-${bamboo_buildNumber}"
+
 # shellcheck disable=SC1091
 source .bamboo_env_vars || true
 

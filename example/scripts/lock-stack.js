@@ -14,6 +14,7 @@
 const { dynamodbDocClient } = require('@cumulus/aws-client/services');
 const Mutex = require('./lib/Mutex');
 const usage = 'lock-stack.js lock SHA stackname/deployment true/false \n lock-stack.js confirmLock SHA stackname/deployment\n\n';
+
 class CumulusNoLockError extends Error {
   constructor(message) {
     super(message);
@@ -24,25 +25,30 @@ class CumulusNoLockError extends Error {
 
 const LOCK_TABLE_NAME = 'cumulus-int-test-lock';
 const STACK_EXPIRATION_MS = 120 * 60 * 1000; // 2 hours
+const owner = process.env.STACK_LOCK_OWNER;
 
 /**
  * lockOperation
+ *
  * @param {string} operation           - confirmLock or lock
  * @param {string} gitSHA              - git SHA to add to sha lock column
  * @param {string} deployment          - Deployment/stack name
  * @param {string} shouldLock          - true/false flag to add or remove the lock when used with
- *                                       lock operation
+ * lock operation.  Only used in locking operations
+ * @param {string} fingerprint         - a simple string has of S3 terraform state files
+ * used to help create unique identifiers for a given stack state
+ * @param stateFingerprint
  * @returns {Promise}                  - On success, returns resolved promise
  * @throws {CumulusLockCollisionError} - On 'confirmLock' missing a lock
  * @throws {CumulusNoLockError}        - on 'lock' locking collision
  */
-async function lockOperation(operation, gitSHA, deployment, shouldLock) {
+async function lockOperation(operation, gitSHA, deployment, shouldLock, stateFingerprint) {
   const mutex = new Mutex(dynamodbDocClient({
     marshallOptions: { convertEmptyValues: true },
   }), LOCK_TABLE_NAME);
 
   if (operation === 'confirmLock') {
-    const lockSHA = await mutex.checkMatchingSha(deployment, gitSHA);
+    const lockSHA = await mutex.checkMatchingParams(deployment, gitSHA, owner);
     if (lockSHA === 'noLock') {
       throw new CumulusNoLockError(`No lock exists: ${deployment} - ${gitSHA}`);
     } else if (lockSHA !== 'match') {
@@ -53,12 +59,24 @@ async function lockOperation(operation, gitSHA, deployment, shouldLock) {
 
   if (operation === 'lock') {
     if (shouldLock === 'true') {
-      return mutex.writeLock(deployment, STACK_EXPIRATION_MS, gitSHA);
+      return mutex.writeLock(deployment, STACK_EXPIRATION_MS, gitSHA, owner);
     }
     if (shouldLock === 'false') {
-      return mutex.unlock(deployment, gitSHA);
+      return mutex.unlock(deployment, gitSHA, owner);
     }
     throw new Error(`Invalid lock status ${shouldLock}, it must be true or false`);
+  }
+
+  if (operation === 'checkDeployed') {
+    return mutex.checkDeployed(deployment, { gitSHA, owner, stateFingerprint });
+  }
+
+  if (operation === 'markDeployed') {
+    return mutex.markDeployed(deployment, { gitSHA, owner, stateFingerprint });
+  }
+
+  if (operation === 'clearDeployed') {
+    return mutex.clearDeployed(deployment);
   }
   throw new Error(`Invalid operation ${operation} selected.   Please choose 'lock' or 'confirmLock'. \n Usage:\n\n ${usage}`);
 }
@@ -76,7 +94,7 @@ async function lockOperation(operation, gitSHA, deployment, shouldLock) {
  *   Exits code 1 if another stack has provisioned a lock for this SHA or
  *   if a general error is thrown, and 101 if no lock exists.
  */
-lockOperation(...process.argv.slice(2, 6)).catch((error) => {
+lockOperation(...process.argv.slice(2, 7)).catch((error) => {
   console.dir(error);
   process.exitCode = 100;
   if (error.code === 'CumulusNoLockError') {
