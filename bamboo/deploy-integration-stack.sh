@@ -21,8 +21,8 @@ while [[ $LOCK_EXISTS_STATUS == 100 ]]; do
   ((COUNTER++))
   node ./scripts/lock-stack.js lock "$GIT_SHA" "$DEPLOYMENT" true
   LOCK_EXISTS_STATUS=$?
+done
 
-  done
 if [[ $LOCK_EXISTS_STATUS -gt 0 ]]; then
   exit 1
 fi
