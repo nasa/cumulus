@@ -116,7 +116,11 @@ test.serial('cmr-client.validate XML validation fails with error messages from C
     await validate('granule', xmlMetadata, granuleId, provider);
     t.fail('Expected a validation error to be thrown');
   } catch (error) {
-    t.true(error instanceof ValidationError);
+    const actualError = `${error?.constructor?.name}: ${error?.stack ?? error}`;
+    t.true(
+      error instanceof ValidationError,
+      `Expected ValidationError, received ${actualError}`
+    );
     t.true(error.message.includes(cmrError));
   }
 });
