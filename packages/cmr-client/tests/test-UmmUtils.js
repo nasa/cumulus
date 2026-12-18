@@ -97,8 +97,7 @@ test.serial('cmr-client.validate XML validation succeeds', async (t) => {
 });
 
 test.serial('cmr-client.validate XML validation fails with error messages from CMR', async (t) => {
-  const xmlValidationError = `
-<?xml version="1.0" encoding="UTF-8"?>
+  const xmlValidationError = `<?xml version="1.0" encoding="UTF-8"?>
 <errors><error>
   <path>Temporal</path>
   <errors>

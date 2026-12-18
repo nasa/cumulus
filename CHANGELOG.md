@@ -36,9 +36,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
       (`false` -> `true`) on their next apply; no downtime is expected.
     - The existing `backup_window` variable now validates its format (`hh24:mi-hh24:mi`).
 
-- **CUMULUS-5963
+- **CUMULUS-5963**
   - Installed and configured the Mise toolchain dependency.
     - Updated Bamboo-CI bootstrap scripts to make use of Mise installations
+    - Updated Dockerfiles used to construct Cumulus Base Image
 
 ### Fixed
 
