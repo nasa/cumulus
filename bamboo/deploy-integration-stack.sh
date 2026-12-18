@@ -21,6 +21,9 @@ while [[ $LOCK_EXISTS_STATUS == 100 ]]; do
   ((COUNTER++))
   node ./scripts/lock-stack.js lock "$GIT_SHA" "$DEPLOYMENT" true
   LOCK_EXISTS_STATUS=$?
+
+  # clearDeployed marker so it can be reset after deployment
+  node ./scripts/lock-stack.js clearDeployed "$GIT_SHA" "$DEPLOYMENT" true || exit 1
 done
 if [[ $LOCK_EXISTS_STATUS -gt 0 ]]; then
   exit 1
@@ -30,3 +33,7 @@ set -e
 echo "Running Terraform deployment $DEPLOYMENT"
 
 . ../bamboo/bootstrap-tf-deployment.sh
+
+# after success compute statefingerprint and call markDeployed
+fingerprint=$(./bamboo/compute-state-fingerprint.sh)
+node ./scripts/lock-stack.js markDeployed "$GIT_SHA" "$DEPLOYMENT" true "$fingerprint"

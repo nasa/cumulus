@@ -14,6 +14,7 @@
 const { dynamodbDocClient } = require('@cumulus/aws-client/services');
 const Mutex = require('./lib/Mutex');
 const usage = 'lock-stack.js lock SHA stackname/deployment true/false \n lock-stack.js confirmLock SHA stackname/deployment\n\n';
+
 class CumulusNoLockError extends Error {
   constructor(message) {
     super(message);
@@ -24,9 +25,11 @@ class CumulusNoLockError extends Error {
 
 const LOCK_TABLE_NAME = 'cumulus-int-test-lock';
 const STACK_EXPIRATION_MS = 120 * 60 * 1000; // 2 hours
+const owner = process.env.STACK_LOCK_OWNER;
 
 /**
  * lockOperation
+ *
  * @param {string} operation           - confirmLock or lock
  * @param {string} gitSHA              - git SHA to add to sha lock column
  * @param {string} deployment          - Deployment/stack name
@@ -53,12 +56,24 @@ async function lockOperation(operation, gitSHA, deployment, shouldLock) {
 
   if (operation === 'lock') {
     if (shouldLock === 'true') {
-      return mutex.writeLock(deployment, STACK_EXPIRATION_MS, gitSHA);
+      return mutex.writeLock(deployment, STACK_EXPIRATION_MS, gitSHA, owner);
     }
     if (shouldLock === 'false') {
       return mutex.unlock(deployment, gitSHA);
     }
     throw new Error(`Invalid lock status ${shouldLock}, it must be true or false`);
+  }
+
+  if (operation === 'checkDeployed') {
+    return mutex.checkDeployed(deployment, gitSHA, owner);
+  }
+
+  if (operation === 'markDeployed') {
+    return mutex.markDeployed(deployment, gitSHA, owner);
+  }
+
+  if (operation === 'clearDeployed') {
+    return mutex.clearDeployed(deployment);
   }
   throw new Error(`Invalid operation ${operation} selected.   Please choose 'lock' or 'confirmLock'. \n Usage:\n\n ${usage}`);
 }
