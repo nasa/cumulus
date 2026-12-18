@@ -2,7 +2,7 @@
 
 Thanks for considering contributing and making our planet easier to explore!
 
-We're excited you would like to contribute to Cumulus! Whether you're finding bugs, adding new features, fixing anything broken, or improving documentation, get started by submitting an issue or pull request!
+Anyone can [submit an issue](#submitting-an-issue) to report a bug, suggest a feature, or propose a documentation change.
 
 ## Submitting an Issue
 
@@ -10,7 +10,7 @@ If you have any questions or ideas, or notice any problems or bugs, first [searc
 
 ## Pull Requests
 
-If you want to submit your own contributions, follow these steps described [here](docs/development/forked-pr.md).
+We currently accept pull requests only from verified Cumulus users. See [how to open a pull request from a fork](docs/development/forked-pr.md).
 
 ## Guidelines
 
