@@ -97,8 +97,7 @@ test.serial('cmr-client.validate XML validation succeeds', async (t) => {
 });
 
 test.serial('cmr-client.validate XML validation fails with error messages from CMR', async (t) => {
-  const xmlValidationError = `
-<?xml version="1.0" encoding="UTF-8"?>
+  const xmlValidationError = `<?xml version="1.0" encoding="UTF-8"?>
 <errors><error>
   <path>Temporal</path>
   <errors>
@@ -116,11 +115,7 @@ test.serial('cmr-client.validate XML validation fails with error messages from C
     await validate('granule', xmlMetadata, granuleId, provider);
     t.fail('Expected a validation error to be thrown');
   } catch (error) {
-    const actualError = `${error?.constructor?.name}: ${error?.stack ?? error}`;
-    t.true(
-      error instanceof ValidationError,
-      `Expected ValidationError, received ${actualError}`
-    );
+    t.true(error instanceof ValidationError);
     t.true(error.message.includes(cmrError));
   }
 });
