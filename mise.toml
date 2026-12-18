@@ -1,7 +1,7 @@
 [tools]
 aws-cli = "2.43.4"
 node = "22.23.4"
-"npm:nx" = "^22.7.12"
+"npm:nx" = "22.7.12"
 python = "3.12.11"
 terraform = "1.12.2"
 uv = "0.13.7"

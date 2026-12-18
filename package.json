@@ -45,7 +45,7 @@
     "test:ci:units-no-api": "nx run-many -t test:ci --exclude=@cumulus/cumulus-integration-tests,@cumulus/api --output-style=stream --parallel=2",
     "test:ci:api-units": "nx run @cumulus/api:test:ci --output-style=stream",
     "coverage:no-api": "nx affected -t coverage --base=master --exclude=@cumulus/cumulus-integration-tests,@cumulus/api --parallel=1 --",
-    "coverage:api": "nx affected -t coverage --base=master --projects=@cumulus/api --parallel=1 --",
+    "coverage:api": "nx affected -t coverage --base=master --projects=@cumulus/api --include-dependencies --parallel=1 --",
     "tsc": "nx run-many -t tsc",
     "tsc:listEmittedFiles": "nx run-many -t tsc:listEmittedFiles --output-style=stream-without-prefixes",
     "package": "nx run-many -t package",

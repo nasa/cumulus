@@ -34,6 +34,7 @@
     },
     "test:coverage": {
       "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/.nyc_output"],
       "cache": true
     },
     "test:ci": {
@@ -41,7 +42,9 @@
       "cache": true
     },
     "coverage": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["test:coverage", "^coverage"],
+      "inputs": ["default", "^production", "{projectRoot}/.nyc_output/**/*"],
+      "outputs": ["{projectRoot}/coverage"],
       "cache": true
     },
     "python-lint": {
