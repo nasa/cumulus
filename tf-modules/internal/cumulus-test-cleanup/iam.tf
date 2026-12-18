@@ -58,3 +58,37 @@ resource "aws_iam_role_policy" "test_cleanup_lambda_role_policy" {
   role   = aws_iam_role.test_cleanup_lambda_role.id
   policy = data.aws_iam_policy_document.test_cleanup_policy_document.json
 }
+
+resource "aws_iam_role" "cumulus_test_cleanup_scheduler" {
+  name = "cumulus_test_cleanup_scheduler"
+  tags = var.tags
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "scheduler.amazonaws.com"
+        }
+        Action = "sts:AssumeRole"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "cumulus_test_cleanup_scheduler" {
+  name = "cumulus_test_cleanup_invoke_lambda"
+  role = aws_iam_role.cumulus_test_cleanup_scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "lambda:InvokeFunction"
+        Resource = aws_lambda_function.cumulus_test_cleanup.arn
+      }
+    ]
+  })
+}
