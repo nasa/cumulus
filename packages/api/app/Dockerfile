@@ -21,7 +21,7 @@ ENV DUCKDB_EXTENSION_DIRECTORY=/app/.duckdb_extensions
 
 WORKDIR /app
 
-COPY package*.json lerna.json tsconfig*.json .eslint* ./
+COPY package*.json lerna.json nx.json tsconfig*.json .eslint* ./
 COPY packages ./packages
 
 RUN npm install -w @cumulus/api --include-workspace-root --ignore-scripts
