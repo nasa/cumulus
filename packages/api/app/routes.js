@@ -19,6 +19,7 @@ const reconcilliationReports = require('../endpoints/reconciliation-reports');
 const replays = require('../endpoints/replays');
 const schemas = require('../endpoints/schemas');
 const stats = require('../endpoints/stats');
+const users = require('../endpoints/users');
 const version = require('../endpoints/version');
 const workflows = require('../endpoints/workflows');
 const deadLetterArchive = require('../endpoints/dead-letter-archive');
@@ -84,6 +85,10 @@ router.use('/version', version);
 
 // workflows endpoint
 router.use('/workflows', ensureAuthorized, workflows);
+
+// user info endpoint
+router.get('/userInfo', ensureAuthorized, users.userInfo);
+router.post('/userAppContent', ensureAuthorized, users.userAppContent);
 
 // OAuth Token endpoints
 if (launchpadProtectedAuth()) {
