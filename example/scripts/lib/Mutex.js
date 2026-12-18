@@ -56,10 +56,12 @@ class Mutex {
       ExpressionAttributeNames: {
         '#key': 'key',
         '#expire': 'expire',
+        '#owner': 'owner',
       },
       ExpressionAttributeValues: {
         ':key': key,
         ':expire': now,
+        ':owner': owner,
       },
     };
     return await this.docClient.put(params);
@@ -79,7 +81,7 @@ class Mutex {
     const params = {
       TableName: this.tableName,
       Key: { key: key },
-      ConditionExpression: '#sha = :sha AND #owner = :owner',
+      ConditionExpression: 'attribute_not_exists(sha) OR (#sha = :sha AND #owner = :owner)',
       ExpressionAttributeNames: {
         '#sha': 'sha',
         '#owner': 'owner',
@@ -116,8 +118,8 @@ class Mutex {
    * @param {string} deployment.stateFingerprint - unique fingerprint of stack
    * state calculated from the hash of terraform state files in S3
    */
-  async markDeployed(key, { sha, owner, stateFingerprint }) {
-    if (!sha || !owner || !stateFingerprint) {
+  async markDeployed(key, { gitSHA, owner, stateFingerprint }) {
+    if (!gitSHA || !owner || !stateFingerprint) {
       throw new Error('Unable to mark the stack as deployed, a value for sha, owner, or stateFingerprint is missing');
     }
 
@@ -137,7 +139,7 @@ class Mutex {
       TableName: this.tableName,
       Item: {
         key: `${key}#deployed`,
-        sha: sha,
+        sha: gitSHA,
         owner: owner,
         stateFingerprint: stateFingerprint,
       },
@@ -170,19 +172,22 @@ class Mutex {
    * @param {string} stateFingerprint - a deployment fingerprint calculated from the hash of the
    * terraform state objects in s3
    */
-  async checkDeployed(key, { sha, owner, stateFingerprint }) {
+  async checkDeployed(key, { gitSHA, owner, stateFingerprint }) {
     const params = {
       TableName: this.tableName,
       Key: { key: `${key}#deployed` },
     };
     const record = await this.docClient.get(params);
+    if (!record.Item) {
+      throw new Error(`No ${key}#deployed record exists`);
+    }
     if (record.Item) {
       if (
-        record.Item.sha !== sha
+        record.Item.sha !== gitSHA
         || record.Item.owner !== owner
         || record.Item.stateFingerprint !== stateFingerprint
       ) {
-        throw new Error(`The ${key}#deployed record: ${JSON.stringify(record.Item)}, does not match one of the following: sha: ${sha}, owner: ${owner}, stateFingerprint: ${stateFingerprint}`);
+        throw new Error(`The ${key}#deployed record: ${JSON.stringify(record.Item)}, does not match one of the following: sha: ${gitSHA}, owner: ${owner}, stateFingerprint: ${stateFingerprint}`);
       }
     }
     return record;
