@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **CUMULUS-5222**
+  - Added an option `republishToCmr` to the `/granules/patch` api endpoint for republishing granule metadata to CMR
 - **CUMULUS-5708**
   - Added CODEOWNERS file to handle PR approval assignments based on teams
 - **CUMULUS-5824**

@@ -1,0 +1,151 @@
+'use strict';
+
+const pMap = require('p-map');
+const {
+  granulesToCmrFileObjects,
+  metadataObjectFromCMRFile,
+  publish2CMR,
+  removeFromCMR,
+} = require('@cumulus/cmrjs');
+const { getCmrSettings, getS3UrlOfFile } = require('@cumulus/cmrjs/cmr-utils');
+const { CMRMetaFileNotFound } = require('@cumulus/errors');
+const Logger = require('@cumulus/logger');
+
+const { updateGranuleFromApi } = require('./writeRecords/write-granules');
+
+const log = new Logger({ sender: '@cumulus/api/lib/granule-republish-to-cmr' });
+
+// NOTE: Mirrors the republish flow in tasks/post-to-cmr/index.js, but for an endpoint
+
+/**
+ * Validate that the granule has at least one CMR metadata file
+ * (mirrors checkForMetadata in the post-to-cmr task, but for a single granule)
+ *
+ * @param {Object} apiGranule - API granule record
+ * @param {Array<Object>} cmrFiles - CMR file objects for the granule
+ * @throws {CMRMetaFileNotFound} if no CMR metadata file exists for the granule
+ */
+function _checkForMetadata(apiGranule, cmrFiles) {
+  if (cmrFiles.length === 0) {
+    throw new CMRMetaFileNotFound(
+      `CMR Meta file not found for granule ${apiGranule.granuleId}`
+    );
+  }
+}
+
+/**
+ * Attach the parsed CMR metadata object to each CMR file object
+ * (mirrors addMetadataObjects in the post-to-cmr task)
+ *
+ * @param {Array<Object>} cmrFiles - CMR file objects
+ * @param {number} s3Concurrency - max concurrent S3 reads
+ * @returns {Promise<Array<Object>>} CMR file objects with `metadataObject` added
+ */
+async function _addMetadataObjects(cmrFiles, s3Concurrency) {
+  return await pMap(
+    cmrFiles,
+    async (cmrFile) => ({
+      ...cmrFile,
+      metadataObject: await metadataObjectFromCMRFile(
+        getS3UrlOfFile(cmrFile),
+        cmrFile.etag
+      ),
+    }),
+    { concurrency: s3Concurrency }
+  );
+}
+
+/**
+ * Republish a single granule to CMR, the same way post-to-cmr does when
+ * `republish: true`
+ *
+ * @param {Object} params
+ * @param {Object} params.apiGranule - translated API granule
+ * @param {Object} params.knex - knex client
+ * @param {number} [params.cmrRevisionId] - optional CMR revision id
+ * @param {string} [params.cmrProvider] - optional CMR provider override
+ * @param {number} [params.s3Concurrency=10] - concurrent S3 metadata reads
+ * @param {number} [params.cmrConcurrency=5] - concurrent CMR publish requests
+ * @param {Function} [params.updateGranuleFromApiMethod] - injectable for tests
+ * @param {Function} [params.getCmrSettingsMethod] - injectable for tests
+ * @param {Function} [params.publish2CMRMethod] - injectable for tests
+ * @param {Function} [params.removeFromCMRMethod] - injectable for tests
+ * @returns {Promise<Object>} { granuleId, collectionId, cmrLink, cmrConceptId,
+ *   cmrMetadataFormat, published }
+ */
+async function republishGranuleToCmr({
+  apiGranule,
+  knex,
+  cmrRevisionId,
+  cmrProvider,
+  s3Concurrency = 10,
+  cmrConcurrency = 5,
+  updateGranuleFromApiMethod = updateGranuleFromApi,
+  getCmrSettingsMethod = getCmrSettings,
+  publish2CMRMethod = publish2CMR,
+  removeFromCMRMethod = removeFromCMR,
+}) {
+  const { granuleId, collectionId, producerGranuleId, status } = apiGranule;
+
+  const buildUpdate = (fields) => ({
+    granuleId,
+    collectionId,
+    producerGranuleId,
+    status,
+    updatedAt: Date.now(),
+    ...fields,
+  });
+  const cmrSettings = await getCmrSettingsMethod(
+    cmrProvider ? { provider: cmrProvider } : {}
+  );
+
+  const cmrFiles = granulesToCmrFileObjects([apiGranule]);
+  _checkForMetadata(apiGranule, cmrFiles);
+
+  const updatedCmrFiles = await _addMetadataObjects(cmrFiles, s3Concurrency);
+
+  // If the granule is currently published, remove it from CMR first
+  const wasPublished = apiGranule.published || !!apiGranule.cmrLink;
+  if (wasPublished) {
+    await removeFromCMRMethod(granuleId, cmrSettings);
+  }
+
+  let results;
+  try {
+    results = await pMap(
+      updatedCmrFiles,
+      (cmrFile) => publish2CMRMethod(cmrFile, cmrSettings, cmrRevisionId),
+      { concurrency: cmrConcurrency }
+    );
+  } catch (error) {
+    // Removal succeeded but publish failed: mark the record unpublished so DB matches CMR
+    if (wasPublished) {
+      log.error(`Republish of ${granuleId} failed after CMR removal; marking unpublished`, error);
+      await updateGranuleFromApiMethod(
+        buildUpdate({ published: false, cmrLink: null }),
+        knex
+      );
+    }
+    throw error;
+  }
+
+  const result = results.find((r) => r.granuleId === granuleId) || results[0];
+
+  await updateGranuleFromApiMethod(
+    buildUpdate({ published: true, cmrLink: result.link }),
+    knex
+  );
+
+  log.info(`Republished granule ${granuleId} to CMR: ${result.conceptId}`);
+
+  return {
+    granuleId,
+    collectionId,
+    published: true,
+    cmrLink: result.link,
+    cmrConceptId: result.conceptId,
+    cmrMetadataFormat: result.metadataFormat,
+  };
+}
+
+module.exports = { republishGranuleToCmr };

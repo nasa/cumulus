@@ -15,7 +15,7 @@ const {
 
 const Logger = require('@cumulus/logger');
 const { constructCollectionId, deconstructCollectionId } = require('@cumulus/message/Collections');
-const { RecordDoesNotExist, errorify } = require('@cumulus/errors');
+const { RecordDoesNotExist, errorify, CMRMetaFileNotFound, CMRInternalError } = require('@cumulus/errors');
 const { GranuleSearch } = require('@cumulus/db');
 
 const { ExecutionAlreadyExists } = require('@cumulus/aws-client/StepFunctions');
@@ -54,6 +54,7 @@ const { returnCustomValidationErrors } = require('../lib/endpoints');
 const { moveGranule, getFilesExistingAtLocation } = require('../lib/granules');
 const { reingestGranule, applyWorkflow } = require('../lib/ingest');
 const { unpublishGranule } = require('../lib/granule-remove-from-cmr');
+const { republishGranuleToCmr } = require('../lib/granule-republish-to-cmr');
 const {
   validateBulkGranulesRequest,
   getFunctionNameFromRequestContext,
@@ -213,6 +214,16 @@ const create = async (req, res) => {
     message: `Successfully wrote granule with Granule Id: ${granule.granuleId}, Collection Id: ${granule.collectionId}`,
   });
 };
+
+const RepublishToCmrBodySchema = z.object({
+  action: z.literal('republishToCmr'),
+  cmrRevisionId: z.number().int().positive().optional(),
+  cmrProvider: z.string().nonempty().optional(),
+  s3Concurrency: z.number().int().positive().optional(),
+  concurrency: z.number().int().positive().optional(),
+}).catchall(z.unknown());
+
+const parseRepublishToCmrBody = zodParser('republishToCmr payload', RepublishToCmrBodySchema);
 
 /**
  * Update existing granule *or* create new granule
@@ -383,6 +394,7 @@ async function put(req, res) {
   return await patchGranuleAndReturnStatus(req, res);
 }
 
+// eslint-disable-next-line complexity
 const _handleUpdateAction = async (
   req,
   res,
@@ -394,6 +406,7 @@ const _handleUpdateAction = async (
     reingestHandler = reingestGranule,
     updateGranuleStatusToQueuedMethod = updateGranuleStatusToQueued,
     getFilesExistingAtLocationMethod = getFilesExistingAtLocation,
+    republishGranuleToCmrMethod = republishGranuleToCmr,
   } = req.testContext || {};
 
   const body = req.body;
@@ -484,6 +497,38 @@ const _handleUpdateAction = async (
     });
   }
 
+  if (action === 'republishToCmr') {
+    const parsedBody = parseRepublishToCmrBody(body);
+    if (isError(parsedBody)) {
+      return returnCustomValidationErrors(res, parsedBody);
+    }
+    try {
+      const result = await republishGranuleToCmrMethod({
+        apiGranule,
+        knex,
+        cmrRevisionId: parsedBody.cmrRevisionId,
+        cmrProvider: parsedBody.cmrProvider ?? pgCollection.cmr_provider,
+        s3Concurrency: parsedBody.s3Concurrency,
+        cmrConcurrency: parsedBody.concurrency,
+      });
+
+      return res.send({
+        ...result,
+        action,
+        status: 'SUCCESS',
+      });
+    } catch (error) {
+      if (error instanceof CMRMetaFileNotFound) {
+        return res.boom.badRequest(`Cannot republish granule: ${error.message}`);
+      }
+      if (error instanceof CMRInternalError) {
+        return res.boom.badGateway(`CMR request failed while republishing granule ${granuleId}`);
+      }
+      log.error(`Failed to republish granule ${granuleId} to CMR`, error);
+      throw error;
+    }
+  }
+
   if (action === 'move') {
     const filesAtDestination = await getFilesExistingAtLocationMethod(
       apiGranule,
@@ -515,13 +560,13 @@ const _handleUpdateAction = async (
     });
   }
   return res.boom.badRequest(
-    'Action is not supported. Choices are "applyWorkflow", "move", "reingest", "removeFromCmr" or specify no "action" to update an existing granule'
+    'Action is not supported. Choices are "applyWorkflow", "move", "reingest", "removeFromCmr", "republishToCmr", or specify no "action" to update an existing granule'
   );
 };
 
 /**
  * Update a single granule by granuleId only.
- * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR.
+ * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR, and republishToCmr
  * If no action is included on the request, the body is assumed to be an
  * existing granule to update, and update is called with the input parameters.
  *
@@ -557,7 +602,7 @@ async function patchByGranuleId(req, res) {
 
 /**
  * Update a single granule by granuleId and collectionId.
- * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR.
+ * Supported Actions: reingest, move, applyWorkflow, RemoveFromCMR, and republishToCmr
  * If no action is included on the request, the body is assumed to be an
  * existing granule to update, and update is called with the input parameters.
  *
