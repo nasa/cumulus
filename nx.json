@@ -14,22 +14,13 @@
       "dependsOn": ["^build"]
     },
     "package": {
-      "dependsOn": ["build", "^package"]
+      "dependsOn": ["^package"]
     },
     "prepublish": {
-      "dependsOn": ["build", "package", "^prepublish"]
+      "dependsOn": ["^prepublish"]
     },
     "build-docs": {
-      "dependsOn": ["build", "^build-docs"]
-    },
-    "test": {
-      "dependsOn": ["^build"]
-    },
-    "test:coverage": {
-      "dependsOn": ["^build"]
-    },
-    "test:ci": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build-docs"]
     }
   },
   "release": {
