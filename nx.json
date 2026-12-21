@@ -43,7 +43,7 @@
     },
     "coverage": {
       "dependsOn": ["test:coverage", "^coverage"],
-      "inputs": ["default", "^production", "{projectRoot}/.nyc_output/**/*"],
+      "inputs": ["default", "^default", "{projectRoot}/.nyc_output/**/*"],
       "outputs": ["{projectRoot}/coverage"],
       "cache": true
     },
