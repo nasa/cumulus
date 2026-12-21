@@ -5,50 +5,34 @@
   "analytics": false,
   "targetDefaults": {
     "tsc": {
-      "dependsOn": ["^tsc"],
-      "cache": true
+      "dependsOn": ["^tsc"]
     },
     "tsc:listEmittedFiles": {
-      "dependsOn": ["^tsc:listEmittedFiles"],
-      "cache": true
+      "dependsOn": ["^tsc:listEmittedFiles"]
     },
     "build": {
-      "dependsOn": ["^build"],
-      "cache": true
+      "dependsOn": ["^build"]
     },
     "package": {
-      "dependsOn": ["build", "^package"],
-      "cache": true
+      "dependsOn": ["build", "^package"]
     },
     "prepublish": {
-      "dependsOn": ["build", "package", "^prepublish"],
-      "cache": true
+      "dependsOn": ["build", "package", "^prepublish"]
     },
     "build-docs": {
-      "dependsOn": ["build", "^build-docs"],
-      "cache": true
+      "dependsOn": ["build", "^build-docs"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "cache": true
+      "dependsOn": ["^build"]
     },
     "test:coverage": {
-      "dependsOn": ["^build"],
-      "outputs": ["{projectRoot}/.nyc_output"],
-      "cache": true
+      "dependsOn": ["^build"]
     },
     "test:ci": {
-      "dependsOn": ["^build"],
-      "cache": true
+      "dependsOn": ["^build"]
     },
     "coverage": {
-      "dependsOn": ["test:coverage", "^coverage"],
-      "inputs": ["default", "^default", "{projectRoot}/.nyc_output/**/*"],
-      "outputs": ["{projectRoot}/coverage"],
-      "cache": true
-    },
-    "python-lint": {
-      "cache": true
+      "dependsOn": ["test:coverage", "^coverage"]
     }
   },
   "release": {
