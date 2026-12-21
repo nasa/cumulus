@@ -21,7 +21,7 @@
     "deploy-all": "npm run deploy-data && npm run deploy-cumulus",
     "deploy-cumulus": "cd cumulus-tf && terraform init && terraform apply",
     "deploy-data": "cd data-persistence-tf && terraform init && terraform apply",
-    "int-test": "../node_modules/.bin/jasmine && npm run parallel-tests",
+    "int-test": "echo 'FORCED FAILURE FOR RERUN VALIDATION' && exit 1",
     "load-test": "../node_modules/.bin/jasmine ./spec/loadTest/runScaledtest.js",
     "package-deployment": "for x in lambdas/*; do (echo \"packaging $x\" && cd $x && test -e package.json && npm install --no-workspaces && npm run package); done",
     "parallel-tests": "bash scripts/tests-parallel.sh",
