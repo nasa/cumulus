@@ -2,6 +2,7 @@ FROM node:22-slim
 
 # Install build tools
 RUN apt-get update && apt-get install -y \
+    curl \
     python3 \
     make \
     g++ \
@@ -12,6 +13,9 @@ RUN apt-get update && apt-get install -y \
     libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
+RUN curl --fail --silent --show-error https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
+ENV PATH="/root/.local/share/mise/shims:${PATH}"
+
 RUN groupadd -g 433 task && \
     useradd -u 431 -g task -m task
 
@@ -21,11 +25,13 @@ ENV DUCKDB_EXTENSION_DIRECTORY=/app/.duckdb_extensions
 
 WORKDIR /app
 
-COPY package*.json lerna.json nx.json tsconfig*.json .eslint* ./
+COPY mise.toml package*.json lerna.json nx.json tsconfig*.json .eslint* ./
+RUN mise trust mise.toml && mise install npm:nx
+
 COPY packages ./packages
 
 RUN npm install -w @cumulus/api --include-workspace-root --ignore-scripts
-RUN NX_DAEMON=false npx nx run @cumulus/api:build
+RUN NX_DAEMON=false nx run @cumulus/api:build
 RUN npm prune --omit=dev
 
 RUN chown -R task:task /app
