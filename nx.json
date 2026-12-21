@@ -30,9 +30,6 @@
     },
     "test:ci": {
       "dependsOn": ["^build"]
-    },
-    "coverage": {
-      "dependsOn": ["test:coverage", "^coverage"]
     }
   },
   "release": {
