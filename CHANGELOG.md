@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [v23.0.0] 2026-12-21
+
 ### Migration Notes
 
 - **CUMULUS-5732**
@@ -10346,7 +10348,8 @@ Note: There was an issue publishing 1.12.0. Upgrade to 1.12.1.
 
 ## [v1.0.0] - 2018-02-23
 
-[Unreleased]: https://github.com/nasa/cumulus/compare/v22.5.1...HEAD
+[Unreleased]: https://github.com/nasa/cumulus/compare/v23.0.0...HEAD
+[v23.0.0]: https://github.com/nasa/cumulus/compare/v22.5.1...v23.0.0
 [v22.5.1]: https://github.com/nasa/cumulus/compare/v22.5.0...v22.5.1
 [v22.5.0]: https://github.com/nasa/cumulus/compare/v22.4.5...v22.5.0
 [v22.4.5]: https://github.com/nasa/cumulus/compare/v22.4.4...v22.4.5
