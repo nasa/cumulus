@@ -74,6 +74,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Updated Terraform modules to create EventBridge Scheduler schedules instead of legacy EventBridge scheduled rules.
   - Updated Cumulus API rule logic to create, update, and delete `scheduled` rules using AWS EventBridge
     Scheduler, while removing legacy EventBridge scheduled rules and targets on update and deletion.
+- **async-operations-update**
+  - Update Async Operation container to new version 62, `cumuluss/async-operation:62`. Users should update their references to `async-operation` with the new version.
 
 ## [v22.5.1] 2026-11-23
 
