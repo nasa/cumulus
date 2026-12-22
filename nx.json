@@ -2,5 +2,33 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "defaultBase": "master",
   "neverConnectToCloud": true,
-  "analytics": false
+  "analytics": false,
+  "targetDefaults": {
+    "tsc": {
+      "dependsOn": ["^tsc"]
+    },
+    "tsc:listEmittedFiles": {
+      "dependsOn": ["^tsc:listEmittedFiles"]
+    },
+    "build": {
+      "dependsOn": ["^build"]
+    },
+    "package": {
+      "dependsOn": ["^package"]
+    },
+    "prepublish": {
+      "dependsOn": ["^prepublish"]
+    },
+    "build-docs": {
+      "dependsOn": ["^build-docs"]
+    }
+  },
+  "release": {
+    "projectsRelationship": "fixed",
+    "version": {
+      "specifierSource": "prompt",
+      "preserveLocalDependencyProtocols": false,
+      "manifestRootsToUpdate": ["{projectRoot}"]
+    }
+  }
 }
