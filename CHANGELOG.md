@@ -55,6 +55,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Updated `node-forge` dependency to 1.4.4 and removed it from audit allowlist.
 - **CUMULUS-6065**
   - Updated the ec2_cleanup cron schedule to run daily and added CloudWatch Logs permissions to the ec2_cleanup lambda.
+- **CUMULUS-6123**
+  - Added high-severity advisory GHSA-fc4x-77cm-c82f (`promzard`) to the `audit-ci.json` allowlist
+    to fix CI audit failures. No patched `promzard` release exists, and it is only a transitive
+    dev dependency (via `lerna` > `init-package-json`).
 
 ### Changed
 
