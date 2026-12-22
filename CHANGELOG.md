@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **CUMULUS-6123**
+  - Added high-severity advisory GHSA-fc4x-77cm-c82f (`promzard`) to the `audit-ci.json` allowlist
+    to fix CI audit failures. No patched `promzard` release exists, and it is only a transitive
+    dev dependency (via `lerna` > `init-package-json`).
+
+## [v23.0.0] 2026-12-21
+
 ### Migration Notes
 
 - **CUMULUS-5732**
@@ -72,6 +81,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
   - Updated Terraform modules to create EventBridge Scheduler schedules instead of legacy EventBridge scheduled rules.
   - Updated Cumulus API rule logic to create, update, and delete `scheduled` rules using AWS EventBridge
     Scheduler, while removing legacy EventBridge scheduled rules and targets on update and deletion.
+- **async-operations-update**
+  - Update Async Operation container to new version 62, `cumuluss/async-operation:62`. Users should update their references to `async-operation` with the new version.
 
 ## [v22.5.1] 2026-11-23
 
@@ -10346,7 +10357,8 @@ Note: There was an issue publishing 1.12.0. Upgrade to 1.12.1.
 
 ## [v1.0.0] - 2018-02-23
 
-[Unreleased]: https://github.com/nasa/cumulus/compare/v22.5.1...HEAD
+[Unreleased]: https://github.com/nasa/cumulus/compare/v23.0.0...HEAD
+[v23.0.0]: https://github.com/nasa/cumulus/compare/v22.5.1...v23.0.0
 [v22.5.1]: https://github.com/nasa/cumulus/compare/v22.5.0...v22.5.1
 [v22.5.0]: https://github.com/nasa/cumulus/compare/v22.4.5...v22.5.0
 [v22.4.5]: https://github.com/nasa/cumulus/compare/v22.4.4...v22.4.5

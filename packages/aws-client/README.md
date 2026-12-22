@@ -20,6 +20,8 @@ npm install @cumulus/aws-client
 ## Modules
 
 <dl>
+<dt><a href="#module_AthenaQueryClient">AthenaQueryClient</a></dt>
+<dd></dd>
 <dt><a href="#module_CloudFormation">CloudFormation</a></dt>
 <dd></dd>
 <dt><a href="#module_CloudwatchEvents">CloudwatchEvents</a></dt>
@@ -82,6 +84,9 @@ This helps prevent AWS S3 SlowDown errors when many operations occur simultaneou
 </dd>
 </dl>
 
+<a name="module_AthenaQueryClient"></a>
+
+## AthenaQueryClient
 <a name="module_CloudFormation"></a>
 
 ## CloudFormation

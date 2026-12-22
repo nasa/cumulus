@@ -2,5 +2,12 @@
   "high": true,
   "pass-enoaudit": true,
   "retry-count": 20,
-  "allowlist": []
+  "allowlist": [
+    {
+      "GHSA-fc4x-77cm-c82f": {
+        "active": true,
+        "notes": "promzard <= 4.0.0 (all versions) has no patched release. Only reached via lerna > init-package-json (lerna init/create scaffolding), dev tooling not used in CI or shipped code. Remove once a fixed promzard is published."
+      }
+    }
+  ]
 }
