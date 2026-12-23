@@ -163,31 +163,51 @@ export class OAuthClient {
    * @param {Object} params
    * @param {string} params.path - the URL for the request
    * @param {Object} params.form - the body of the POST request
+   * @param {Object} params.data - Optional data of the POST request
+   * @param {string} params.token - Optional authorization token
    * @param {Object} [params.headers] - Optional request headers
    * @returns {CancelableRequest<Response<unknown>>} The return of the POST call
    */
   postRequest(
     params: {
       path: string,
-      form: { [key: string]: any },
+      form?: { [key: string]: any },
+      data?: object,
+      token?: string,
       headers?: Headers,
     }
   ) {
     // https://github.com/sindresorhus/got/issues/1169
-    const credentials = encodeCredentials(this.clientId, this.clientPassword);
-
-    return got.post(
-      params.path,
-      {
-        prefixUrl: this.loginUrl,
-        headers: {
-          ...params.headers,
-          Authorization: `Basic ${credentials}`,
-        },
-        form: params.form,
-        responseType: 'json',
-      }
-    );
+    const auth = params.token ? `Bearer ${params.token}` : `Basic ${encodeCredentials(this.clientId, this.clientPassword)}`;
+    let response;
+    if (params.data) {
+      response = got.post(
+        params.path,
+        {
+          prefixUrl: this.loginUrl,
+          headers: {
+            ...params.headers,
+            Authorization: auth,
+          },
+          json: params.data,
+          responseType: 'json',
+        }
+      );
+    } else {
+      response = got.post(
+        params.path,
+        {
+          prefixUrl: this.loginUrl,
+          headers: {
+            ...params.headers,
+            Authorization: auth,
+          },
+          form: params.form,
+          responseType: 'json',
+        }
+      );
+    }
+    return response;
   }
 
   /**

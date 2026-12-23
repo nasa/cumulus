@@ -59,6 +59,24 @@ const nockEarthdataLoginGet = (params) => {
     .reply(responseStatus, responseBody);
 };
 
+const nockEarthdataLoginPost = (params) => {
+  const {
+    earthdataLoginClient,
+    path,
+    json,
+    requestHeaders = {},
+    responseStatus,
+    responseBody,
+  } = params;
+
+  return nock(
+    earthdataLoginClient.loginUrl,
+    { reqheaders: requestHeaders }
+  )
+    .post(path, json)
+    .reply(responseStatus, responseBody);
+};
+
 test.before(() => {
   nock.disableNetConnect();
 });
@@ -532,6 +550,182 @@ test('EarthdataLogin.getUserInfo() throws an exception if EarthdataLogin returns
 
   await t.throwsAsync(
     earthdataLoginClient.getUserInfo({ token, username }),
+    {
+      instanceOf: EarthdataLoginError,
+      code: 'UnexpectedResponse',
+      message: /Unexpected response: /,
+    }
+  );
+});
+
+test('EarthdataLogin.setUserAppContent() returns the user info associated with a valid access token', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+
+  const expectedUsername = randomId('valid-username');
+  const givenName = randomString();
+  const familyName = randomString();
+  const affiliation = randomString();
+  const email = randomString();
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  const expectedUserInfo = {
+    uid: expectedUsername,
+    first_name: givenName,
+    last_name: familyName,
+    affiliation,
+    email_address: email,
+  };
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    responseStatus: 204,
+    responseBody: expectedUserInfo,
+  });
+
+  const userInfo = await earthdataLoginClient.setUserAppContent({ token, username, appContent });
+
+  t.deepEqual(userInfo, expectedUserInfo);
+});
+
+test('EarthdataLogin.setUserAppContent() throws error if access token is missing', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent(),
+    {
+      instanceOf: TypeError,
+      message: 'token, username and appContent are required',
+    }
+  );
+});
+
+test('EarthdataLogin.setUserAppContent() throws an exception for an invalid token', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    responseStatus: 401,
+    responseBody: {
+      error: 'invalid_token',
+      error_description: 'Access token is not in correct format',
+    },
+  });
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent({ token, username, appContent }),
+    {
+      instanceOf: EarthdataLoginError,
+      code: 'InvalidToken',
+      message: 'Invalid token',
+    }
+  );
+});
+
+test('EarthdataLogin.setUserAppContent() throws an exception for an expired token', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    responseStatus: 401,
+    responseBody: {
+      error: 'token_expired',
+      error_description: 'Access token is expired or user has globally signed out, disabled or been deleted.',
+    },
+  });
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent({ token, username, appContent }),
+    {
+      instanceOf: EarthdataLoginError,
+      code: 'TokenExpired',
+      message: 'The token has expired',
+    }
+  );
+});
+
+test('EarthdataLogin.setUserAppContent() throws an exception if EarthdataLogin returns 204 with invalid JSON', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    responseStatus: 204,
+    responseBody: 'asdf',
+  });
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent({ token, username, appContent }),
+    {
+      instanceOf: EarthdataLoginError,
+      code: 'InvalidResponse',
+    }
+  );
+});
+
+test('EarthdataLogin.getUserInfo() throws an exception if EarthdataLogin returns 401 with invalid JSON', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    responseStatus: 401,
+    responseBody: 'asdf',
+  });
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent({ token, username, appContent }),
+    {
+      instanceOf: EarthdataLoginError,
+      code: 'UnexpectedResponse',
+      message: 'Unexpected response: "asdf"',
+    }
+  );
+});
+
+test('EarthdataLogin.setUserAppContent() throws an exception if EarthdataLogin returns an unexpected error', async (t) => {
+  const earthdataLoginClient = buildEarthdataLoginClient();
+  const token = randomString();
+  const username = randomId('username');
+  const appContent = '{"favorite_collection":"MODIS"}';
+
+  nockEarthdataLoginPost({
+    earthdataLoginClient,
+    path: `/api/users/${username}/app_content`,
+    requestHeaders: { Authorization: `Bearer ${token}` },
+    json: appContent,
+    responseStatus: 401,
+    responseBody: {
+      error: 'SomethingUnexpected',
+      error_description: 'Something unexpected',
+    },
+  });
+
+  await t.throwsAsync(
+    earthdataLoginClient.setUserAppContent({ token, username, appContent }),
     {
       instanceOf: EarthdataLoginError,
       code: 'UnexpectedResponse',
