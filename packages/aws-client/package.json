@@ -1,6 +1,6 @@
 {
   "name": "@cumulus/aws-client",
-  "version": "22.5.1",
+  "version": "23.0.0",
   "description": "Utilities for working with AWS",
   "keywords": [
     "GIBS",
@@ -51,7 +51,6 @@
     "@aws-sdk/client-athena": "^3.993.0",
     "@aws-sdk/client-cloudformation": "^3.993.0",
     "@aws-sdk/client-cloudwatch-events": "^3.993.0",
-    "@aws-sdk/client-scheduler": "^3.993.0",
     "@aws-sdk/client-dynamodb": "^3.993.0",
     "@aws-sdk/client-dynamodb-streams": "^3.993.0",
     "@aws-sdk/client-ec2": "^3.993.0",
@@ -61,6 +60,7 @@
     "@aws-sdk/client-kms": "^3.993.0",
     "@aws-sdk/client-lambda": "^3.993.0",
     "@aws-sdk/client-s3": "^3.993.0",
+    "@aws-sdk/client-scheduler": "^3.993.0",
     "@aws-sdk/client-secrets-manager": "^3.993.0",
     "@aws-sdk/client-sfn": "^3.993.0",
     "@aws-sdk/client-sns": "^3.993.0",
@@ -72,10 +72,10 @@
     "@aws-sdk/s3-request-presigner": "^3.993.0",
     "@aws-sdk/signature-v4-crt": "^3.993.0",
     "@aws-sdk/types": "^3.609.0",
-    "@cumulus/checksum": "22.5.1",
-    "@cumulus/errors": "22.5.1",
-    "@cumulus/logger": "22.5.1",
-    "@cumulus/types": "22.5.1",
+    "@cumulus/checksum": "23.0.0",
+    "@cumulus/errors": "23.0.0",
+    "@cumulus/logger": "23.0.0",
+    "@cumulus/types": "23.0.0",
     "lodash": "^4.18.1",
     "mem": "^8.0.2",
     "p-map": "^1.2.0",
@@ -86,6 +86,6 @@
     "uuid": "^11.1.1"
   },
   "devDependencies": {
-    "@cumulus/test-data": "22.5.1"
+    "@cumulus/test-data": "23.0.0"
   }
 }
