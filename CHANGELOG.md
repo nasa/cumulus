@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Exclude unmatched Terraform state files from `tf-inventory deployment-report` so they
+  no longer appear under a deployment named `null`.
+
 - **CUMULUS-6123**
   - Added high-severity advisory GHSA-fc4x-77cm-c82f (`promzard`) to the `audit-ci.json` allowlist
     to fix CI audit failures. No patched `promzard` release exists, and it is only a transitive
