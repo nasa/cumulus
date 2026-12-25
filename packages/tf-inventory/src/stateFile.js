@@ -236,7 +236,7 @@ async function deploymentReport(regex = DEFAULT_DEPLOYMENT_REGEX) {
 
   const resourcePromises = stateFiles.map((sf) => getStateFileDeploymentInfo(sf, regex));
   let resources = await Promise.all(resourcePromises);
-  resources = resources.filter((r) => r && r.deployment !== undefined);
+  resources = resources.filter((r) => r && r.deployment !== undefined && r.deployment !== null);
 
   const resourcesForReports = resources.map((r) => ({
     ...r,
