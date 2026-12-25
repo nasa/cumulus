@@ -196,6 +196,22 @@ test('listTfDeployments lists unique Tf deployments based on state file name wit
   t.deepEqual(deployments, ['cumulus', 'tf']);
 });
 
+test.serial('deploymentReport excludes unmatched state files', async (t) => {
+  const files = [
+    'bucket/demo/cumulus/terraform.tfstate',
+    'bucket/other/unrelated/terraform.tfstate',
+  ];
+  t.teardown(stateFile.__set__('listTfStateFiles', () => files));
+  t.teardown(stateFile.__set__('getStateFileDeploymentInfo', (file) => ({
+    file,
+    deployment: extractDeploymentName(file),
+  })));
+
+  const report = await stateFile.deploymentReport();
+
+  t.deepEqual(Object.keys(report), ['demo']);
+});
+
 test('deploymentReport returns information about the deployment', async (t) => {
   const revertListFilesStub = stateFile.__set__(
     'listTfStateFiles',
