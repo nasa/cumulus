@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **[GitHub #4708](https://github.com/nasa/cumulus/issues/4708)**
+  - Bind JSON column names and keys separately in statistics aggregation queries.
+
 - **CUMULUS-6123**
   - Added high-severity advisory GHSA-fc4x-77cm-c82f (`promzard`) to the `audit-ci.json` allowlist
     to fix CI audit failures. No patched `promzard` release exists, and it is only a transitive
