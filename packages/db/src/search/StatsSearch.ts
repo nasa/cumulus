@@ -206,7 +206,7 @@ class StatsSearch extends BaseSearch {
     const normalizedKey = this.field === 'error.Error.keyword' ? 'error.Error' : this.field;
     if (normalizedKey?.includes('.')) {
       const [root, ...nested] = normalizedKey.split('.');
-      query.select(knex.raw(`${root} ->> '${nested.join('.')}' as aggregatedfield`));
+      query.select(knex.raw('?? ->> ? as aggregatedfield', [root, nested.join('.')]));
     } else {
       query.select(`${this.tableName}.${normalizedKey} as aggregatedfield`);
     }

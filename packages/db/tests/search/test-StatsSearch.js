@@ -330,6 +330,16 @@ test('StatsSearch returns correct aggregate response for type granule when queri
   t.deepEqual(results3.count, expectedResponse3);
 });
 
+test('StatsSearch binds nested aggregate keys as a single value', (t) => {
+  const { knex } = t.context;
+  const queryStringParameters = { field: "error.owner's.label" };
+  const search = new StatsSearch({ queryStringParameters }, 'granule');
+  const { searchQuery } = search.buildBasicQuery(knex);
+  const { sql, bindings } = searchQuery.toSQL();
+  t.true(sql.includes('"error" ->> ? as aggregatedfield'));
+  t.deepEqual(bindings, ["owner's.label"]);
+});
+
 test('StatsSearch returns correct aggregate response for type granule when queried by error', async (t) => {
   const { knex } = t.context;
   let queryStringParameters = {
